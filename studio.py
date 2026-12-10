@@ -1,0 +1,381 @@
+import subprocess
+import time
+from dataclasses import replace
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GLib, Gtk
+from light_art import Keyboard, artwork
+from light_engine import (
+    CONFIG,
+    MODES,
+    PALETTES,
+    commit,
+    devices,
+    edit_preset,
+    frame,
+    load,
+    presets,
+)
+
+
+def label(text, style=None, **kwargs):
+    w = Gtk.Label(label=text, xalign=0, **kwargs)
+    if style:
+        w.add_css_class(style)
+    return w
+
+
+def box(vertical=False, spacing=0, **kwargs):
+    return Gtk.Box(
+        orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL,
+        spacing=spacing,
+        **kwargs,
+    )
+
+
+def picture(paintable, width, height):
+    w = Gtk.Picture.new_for_paintable(paintable)
+    w.set_size_request(width, height)
+    w.set_content_fit(Gtk.ContentFit.COVER)
+    w.set_overflow(Gtk.Overflow.HIDDEN)
+    w.add_css_class("thumb")
+    return w
+
+
+class Studio(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(
+            application=app, title="Clevo Light", default_width=940, default_height=688
+        )
+        self.set_size_request(350, 360)
+        self.leds = devices()
+        self.zones = max(1, min(3, len(self.leds)))
+        self.rgb = not self.leds or (self.leds[0] / "multi_intensity").exists()
+        self.modes = list(MODES) if self.rgb else ["breath", "solid", "off"]
+        self.profile = load()
+        if self.profile.mode not in self.modes:
+            self.profile = replace(self.profile, mode="solid")
+        self.saved = self.profile
+        self.keyboard = Keyboard()
+        self.start = time.monotonic()
+        self.timer = None
+        self.loading = False
+
+        view = Adw.ToolbarView()
+        self.set_content(view)
+        bar = Adw.HeaderBar()
+        bar.set_title_widget(label(""))
+        brand = box(spacing=9, valign=Gtk.Align.CENTER)
+        brand.append(picture(artwork("spectrum", 28, 22), 28, 22))
+        brand.append(label("Clevo Light", "brand"))
+        bar.pack_start(brand)
+        status = "Клавиатура  ·  " + (f"RGB × {self.zones}" if self.rgb else "белый свет")
+        self.status = label(status if self.leds else "Клавиатура недоступна", "device")
+        bar.pack_end(self.status)
+        library = Gtk.MenuButton(label="Мои пресеты")
+        self.presets_popup = Gtk.Popover()
+        library.set_popover(self.presets_popup)
+        self.presets_popup.connect("show", lambda *_: self.build_presets())
+        bar.pack_end(library)
+        view.add_top_bar(bar)
+
+        split = box()
+        view.set_content(split)
+        self.side = box(True, 5, width_request=202)
+        self.side.add_css_class("library")
+        title = label("ЭФФЕКТЫ", "caption")
+        title.add_css_class("library-title")
+        self.side.append(title)
+        split.append(self.side)
+        self.buttons = {}
+        for mode in self.modes:
+            tile = Gtk.Button()
+            tile.add_css_class("effect")
+            content = box(spacing=10)
+            content.append(picture(artwork(mode, 58, 38), 58, 38))
+            content.append(label(MODES[mode][0], "effect-name"))
+            tile.set_child(content)
+            tile.connect("clicked", lambda _, m=mode: self.select(m))
+            self.side.append(tile)
+            self.buttons[mode] = tile
+
+        scroll = Gtk.ScrolledWindow(hexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        split.append(scroll)
+        main = box(True, 12, margin_top=19, margin_bottom=18, margin_start=23, margin_end=23)
+        scroll.add_css_class("workspace")
+        scroll.set_child(main)
+        self.compact = Gtk.DropDown.new_from_strings([MODES[m][0] for m in self.modes])
+        self.compact.set_visible(False)
+        self.compact.connect(
+            "notify::selected", lambda w, _: self.select(self.modes[w.get_selected()])
+        )
+        main.append(self.compact)
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720px"))
+        narrow.add_setter(self.side, "visible", False)
+        narrow.add_setter(self.compact, "visible", True)
+        narrow.add_setter(self.status, "visible", False)
+        self.add_breakpoint(narrow)
+        heading = box(True, 1)
+        self.title_text = label("", "hero-title")
+        self.desc = label("", "body", wrap=True)
+        heading.append(self.title_text)
+        heading.append(self.desc)
+        main.append(heading)
+        stage = box(True)
+        stage.add_css_class("stage")
+        stage.set_overflow(Gtk.Overflow.HIDDEN)
+        self.preview = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.COVER)
+        aspect = Gtk.AspectFrame(ratio=self.keyboard.W / self.keyboard.H, obey_child=False)
+        aspect.set_child(self.preview)
+        stage.append(aspect)
+        stage.append(label("ПРЕДПРОСМОТР  /  ВСТРОЕННАЯ КЛАВИАТУРА", "stage-label"))
+        main.append(stage)
+        self.controls = box(True, 11)
+        self.controls.add_css_class("panel")
+        main.append(self.controls)
+        self.level_row, self.level = self.slider(
+            "Яркость", 0, 100, self.profile.level, "%", "level"
+        )
+        self.speed_row, self.speed = self.slider(
+            "Длительность цикла", 3, 40, self.profile.period, " с", "period"
+        )
+        self.colors_row = box(True, 8)
+        self.controls.append(self.colors_row)
+        self.color_head = box(spacing=8)
+        self.colors_row.append(self.color_head)
+        self.color_title = label("Цвет", "setting", hexpand=True)
+        self.color_head.append(self.color_title)
+        self.choosers = []
+        for i in range(3):
+            chooser = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False))
+            chooser.connect("notify::rgba", lambda btn, _, n=i: self.color_change(btn, n))
+            self.choosers.append(chooser)
+            self.color_head.append(chooser)
+        self.presets = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE,
+            max_children_per_line=3,
+            min_children_per_line=1,
+            column_spacing=3,
+            row_spacing=2,
+            halign=Gtk.Align.START,
+        )
+        for name, palette in PALETTES.items():
+            b = Gtk.Button(label=name)
+            b.add_css_class("palettebtn")
+            b.connect("clicked", lambda _, p=palette: self.palette(p))
+            self.presets.insert(b, -1)
+        self.colors_row.append(self.presets)
+        self.off_note = label(
+            "Чтобы снова включить подсветку, выбери любой цветовой эффект.", "body", wrap=True
+        )
+        main.append(self.off_note)
+        footer = box(spacing=10)
+        footer.add_css_class("footer")
+        self.feedback = label("", "hint", wrap=True, hexpand=True)
+        footer.append(self.feedback)
+        self.apply = Gtk.Button(label="Применить и сохранить")
+        self.apply.add_css_class("apply")
+        self.apply.connect("clicked", self.save)
+        footer.append(self.apply)
+        view.add_bottom_bar(footer)
+        self.connect("close-request", self.closing)
+        self.sync()
+
+    def build_presets(self):
+        content = box(True, 7, margin_top=8, margin_bottom=8, margin_start=6, margin_end=6)
+        self.presets_popup.set_child(content)
+        try:
+            entries = presets()
+        except (OSError, ValueError) as err:
+            content.append(label(str(err), "hint", wrap=True))
+            return
+        if entries:
+            listing = box(True, 4)
+            scroll = Gtk.ScrolledWindow(
+                max_content_height=220,
+                propagate_natural_height=True,
+                hscrollbar_policy=Gtk.PolicyType.NEVER,
+            )
+            scroll.set_child(listing)
+            content.append(scroll)
+        for name, saved in entries.items():
+            row = box(spacing=4)
+            select = Gtk.Button(label=name, hexpand=True)
+            select.set_sensitive(saved.mode in self.modes)
+            select.connect("clicked", lambda _, p=saved: self.open_preset(p))
+            remove = Gtk.Button(icon_name="edit-delete-symbolic", tooltip_text=f"Удалить «{name}»")
+            remove.connect("clicked", lambda _, n=name: self.update_preset(n, None))
+            row.append(select)
+            row.append(remove)
+            listing.append(row)
+        name_entry = Gtk.Entry(placeholder_text="Название пресета", max_length=40)
+        content.append(name_entry)
+        add = Gtk.Button(label="Сохранить текущие настройки", sensitive=False)
+
+        def rename(entry):
+            name = entry.get_text().strip()
+            add.set_sensitive(bool(name))
+            add.set_label("Обновить пресет" if name in entries else "Сохранить текущие настройки")
+
+        name_entry.connect("changed", rename)
+        add.connect("clicked", lambda *_: self.update_preset(name_entry.get_text(), self.profile))
+        content.append(add)
+
+    def update_preset(self, name, profile):
+        try:
+            edit_preset(name, profile)
+        except (OSError, ValueError) as err:
+            self.feedback.set_label(str(err))
+            self.presets_popup.popdown()
+            return
+        self.build_presets()
+
+    def open_preset(self, profile):
+        self.profile = profile
+        self.start = time.monotonic()
+        self.sync()
+        self.presets_popup.popdown()
+
+    def slider(self, title, low, high, initial, unit, field):
+        group = box(True, 2)
+        top = box()
+        top.append(label(title, "setting", hexpand=True))
+        value = label(f"{initial}{unit}", "value")
+        top.append(value)
+        group.append(top)
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, low, high, 1)
+        scale.set_value(initial)
+        scale.set_tooltip_text(title)
+
+        def changed(widget):
+            v = round(widget.get_value())
+            value.set_label(f"{v}{unit}")
+            if not self.loading:
+                self.profile = replace(self.profile, **{field: v})
+                self.reflect()
+
+        scale.connect("value-changed", changed)
+        group.append(scale)
+        self.controls.append(group)
+        return group, scale
+
+    def select(self, mode):
+        if self.loading or mode == self.profile.mode:
+            return
+        colors = self.profile.colors
+        if mode in ("gradient", "tide") and len(set(colors[:2])) == 1:
+            colors = PALETTES["Полярная"]
+        self.profile = replace(self.profile, mode=mode, colors=colors)
+        self.start = time.monotonic()
+        self.sync()
+
+    def color_change(self, button, index):
+        if self.loading:
+            return
+        field = "zones" if self.profile.mode == "solid" else "colors"
+        colors = list(getattr(self.profile, field))
+        c = button.get_rgba()
+        colors[index] = "#" + "".join(f"{round(255 * x):02x}" for x in (c.red, c.green, c.blue))
+        self.profile = replace(self.profile, **{field: tuple(colors)})
+        self.reflect()
+
+    def palette(self, palette):
+        field = "zones" if self.profile.mode == "solid" else "colors"
+        self.profile = replace(self.profile, **{field: palette})
+        self.sync()
+
+    def sync(self):
+        self.loading = True
+        p = self.profile
+        self.level.set_value(p.level)
+        self.speed.set_value(p.period)
+        self.compact.set_selected(self.modes.index(p.mode))
+        self.title_text.set_label(MODES[p.mode][0])
+        self.desc.set_label(MODES[p.mode][1])
+        for mode, btn in self.buttons.items():
+            if mode == p.mode:
+                btn.add_css_class("selected")
+            else:
+                btn.remove_css_class("selected")
+        self.controls.set_visible(p.mode != "off")
+        self.off_note.set_visible(p.mode == "off")
+        self.speed_row.set_visible(p.mode not in ("solid", "off"))
+        count = (
+            {"solid": self.zones, "breath": 1, "gradient": 3, "tide": 2}.get(p.mode, 0)
+            if self.rgb
+            else 0
+        )
+        self.colors_row.set_visible(count > 0)
+        self.color_title.set_label("Цвет" if count == 1 else "Палитра")
+        for i, button in enumerate(self.choosers):
+            button.set_visible(i < count)
+            button.set_tooltip_text(f"Цвет {i + 1}")
+            color = Gdk.RGBA()
+            color.parse((p.zones if p.mode == "solid" else p.colors)[i])
+            button.set_rgba(color)
+        self.loading = False
+        self.reflect()
+
+    def reflect(self):
+        self.feedback.set_label(
+            "Изменения в предпросмотре"
+            if self.profile != self.saved
+            else "Профиль сохранён · восстановится при входе"
+            if CONFIG.exists()
+            else "Выбери эффект для клавиатуры"
+        )
+        if not self.leds:
+            self.feedback.set_label("Драйвер подсветки недоступен")
+        self.apply.set_sensitive(bool(self.leds))
+        self.draw()
+        if self.profile.animated and self.timer is None:
+            self.timer = GLib.timeout_add(125, self.draw)
+        elif not self.profile.animated:
+            self.stop_timer()
+
+    def draw(self):
+        t = time.monotonic() - self.start
+        frames = [frame(self.profile, t, min(self.zones - 1, i)) for i in range(3)]
+        if not self.rgb:
+            frames = [((255, 255, 255), level) for _, level in frames]
+        self.preview.set_paintable(self.keyboard.render(frames))
+        return GLib.SOURCE_CONTINUE
+
+    def stop_timer(self):
+        if self.timer is not None:
+            GLib.source_remove(self.timer)
+            self.timer = None
+
+    def closing(self, *_):
+        self.stop_timer()
+        return False
+
+    def save(self, *_):
+        try:
+            commit(self.profile)
+        except (OSError, ValueError, subprocess.SubprocessError) as err:
+            self.feedback.set_label(f"Ошибка применения · {err}")
+            return
+        self.saved = self.profile
+        self.feedback.set_label("Применено · восстановится при входе")
+
+
+def run():
+    app = Adw.Application(application_id="io.github.local.ClevoLight")
+
+    def activate(application):
+        window = application.get_active_window()
+        if not window:
+            Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+            css = Gtk.CssProvider()
+            css.load_from_path(str(Path(__file__).with_name("studio.css")))
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 600)
+            window = Studio(application)
+        window.present()
+
+    app.connect("activate", activate)
+    return app.run([])

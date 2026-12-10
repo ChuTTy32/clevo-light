@@ -1,0 +1,1 @@
+obj-m += tuxedo_keyboard.o clevo_wmi.o tuxedo_compatibility_check/

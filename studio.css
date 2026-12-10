@@ -1,0 +1,30 @@
+window, headerbar { background: #17191c; color: #f1f0eb; }
+headerbar { box-shadow: inset 0 -1px #34363a; }
+.brand { font-size: 15px; font-weight: 800; }
+.device { color: #b6b9b7; font-size: 12px; }
+.library { background: #1b1d20; border-right: 1px solid #34363a; padding: 22px 12px; }
+.caption { color: #a4aaa8; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; }
+.library-title { margin-left: 9px; margin-bottom: 5px; }
+.effect { padding: 7px 8px; border-radius: 9px; background: transparent; border: 1px solid transparent; }
+.effect:hover { background: #292c30; }
+.effect.selected { background: #303532; border-color: #5a6956; }
+.effect-name { font-weight: 650; font-size: 14px; }
+.thumb { border-radius: 5px; }
+.hero-title { font-size: 35px; letter-spacing: -1.4px; font-weight: 800; }
+.body { color: #b5b9b7; font-size: 14px; }
+.stage { border: 1px solid #373b40; border-radius: 13px; background: #121419; }
+.stage-label { font-family: monospace; color: #c5cbcb; font-size: 11px; padding: 8px 13px; }
+.panel { background: #202225; border-radius: 12px; border: 1px solid #34373b; padding: 14px 18px; }
+.value { color: #cbeaac; font-family: monospace; font-weight: 700; }
+.setting { font-weight: 650; }
+scale { padding: 8px 0; }
+scale trough { background: #41464a; min-height: 4px; }
+scale highlight { background: #c0e79e; }
+scale slider { background: #e6f4d8; }
+.footer { padding: 10px 18px; border-top: 1px solid #34363a; background: #1b1d20; }
+.apply { background: #c4e9a7; color: #182312; border-radius: 9px; padding: 9px 20px; font-weight: 750; }
+.apply:hover { background: #d3f6b9; }
+.hint { color: #aab0ad; font-size: 12px; }
+.palettebtn { border-radius: 6px; padding: 4px 8px; min-height: 22px; background: #303438; font-size: 12px; }
+
+.workspace { background: #17191c; }
