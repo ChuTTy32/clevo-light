@@ -14,7 +14,7 @@ body:
     attributes:
       label: Environment
       description: Include the Clevo Light version, laptop model, Ubuntu release, kernel, and desktop environment if known.
-      placeholder: Clevo Light 1.0.1, Ubuntu 26.04, GNOME, Linux 7.0.0-48-generic
+      placeholder: Clevo Light 1.0.2, Ubuntu 26.04, GNOME, Linux 7.0.0-48-generic
     validations:
       required: true
   - type: textarea

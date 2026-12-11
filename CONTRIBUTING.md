@@ -61,8 +61,8 @@ The root `clevo-light.py` launcher is also used by existing installations. The i
 On Ubuntu amd64, use `dpkg-deb` through the repository’s build script. Building the package does not install it or load the driver.
 
 ```bash
-./packaging/build-deb 1.0.1 ./dist
-dpkg-deb --info ./dist/clevo-light_1.0.1_amd64.deb
+./packaging/build-deb 1.0.2 ./dist
+dpkg-deb --info ./dist/clevo-light_1.0.2_amd64.deb
 ```
 
 If a change touches installation or driver setup, say which paths you checked. Useful scenarios are fresh installation, reuse of an existing compatible driver, unsupported hardware, and removal. For real-device checks, include the model, kernel version, and Secure Boot state.
