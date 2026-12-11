@@ -1,43 +1,65 @@
 # Clevo Light
 
-Приложение для подсветки встроенной клавиатуры LYAMBDA LLT173M (Clevo WMI) на Ubuntu. В правой части верхней панели можно выбрать оформление «Графит», «Океан» или «Светлая». Тема запоминается отдельно от цвета клавиатуры. Язык интерфейса переключается в том же верхнем меню. Доступны русский, английский, испанский, французский, немецкий, португальский и китайский (упрощённый). В Clevo Light можно выбрать эффект, настроить яркость и длительность цикла, собрать свою палитру и сохранить её в пресет. После входа в Ubuntu приложение восстанавливает последний применённый профиль. Для анимаций запускается пользовательская служба без окна и иконки в трее.
+**Настройка RGB-подсветки встроенной клавиатуры LYAMBDA LLT173M под Ubuntu.** Приложение позволяет выбрать цвет или эффект, настроить яркость и сохранить профиль. При следующем входе в Ubuntu подсветка восстановится автоматически. У анимаций есть фоновая служба без окна и значка в трее.
 
-![Интерфейс Clevo Light с предпросмотром цветового градиента](docs/preview.png)
+[Скачать релиз](https://github.com/ChuTTy32/clevo-light/releases/latest) · [Установка](#установка) · [English summary](#english-summary)
 
-Доступны полный RGB-спектр, дыхание, градиент из трёх цветов, двухцветный прилив, сияние, угли, лунный свет, цветовой пульс, акварель, звёздный свет, автозатемнение, постоянный цвет и отключение подсветки. На проверенном LLT173M клавиатура управляется как одна RGB-зона, поэтому цвет меняется у всех клавиш одновременно. При применении цвет и яркость плавно переходят из текущего состояния в выбранное за 0,42 секунды.
+![Clevo Light в теме «Графит» с предпросмотром эффекта «Акварель»](docs/preview.png)
 
-## Как устроены эффекты
+## Возможности
 
-| Программа | Что умеет | Что использует Clevo Light |
-| --- | --- | --- |
-| [Corsair iCUE](https://www.corsair.com/us/en/explorer/gamer/keyboards/k55-core-tkl/) | Color Pulse, Color Shift, Watercolor, эффекты по зонам | «Цветовой пульс» меняет оттенок на спаде яркости. «Акварель» смягчает выбранную палитру. |
-| [Razer Chroma](https://www.razer.com/chroma) | Spectrum Cycling, Breathing, Starlight, Wave, Ripple | «Спектр» и «Дыхание» работают на всей клавиатуре. «Звёздный свет» переносит мерцание Starlight на одну общую зону. Для Wave и Ripple нужны независимые зоны или клавиши. |
-| [SteelSeries Prism](https://support.steelseries.com/hc/en-us/articles/15899120883853-Creating-different-illumination-configurations-in-Prism) | Слои Active, Reactive и Idle | «Автозатемнение» плавно приглушает подсветку после минуты бездействия в GNOME и возвращает яркость при активности. Предпросмотр показывает короткую демонстрацию. |
-| [Logitech LIGHTSYNC](https://www.logitechg.com/en-us/software/guides/lightsync-rgb) | Синхронизация с экраном, звуком и играми | Это отдельный класс эффектов, для которого нужен источник сигнала. В текущей версии эффекты работают без доступа к звуку и экрану. |
+- **13 режимов**, включая спектр RGB, дыхание, градиент, прилив, сияние, угли, лунный свет, цветовой пульс, акварель, звёздный свет, автозатемнение, постоянный цвет и отключение подсветки.
+- **Предпросмотр и свои пресеты.** Настраиваются яркость, цвета и длительность цикла. Кнопка **«Применить»** включает эффект и сохраняет его для следующего входа.
+- **Плавное затухание.** В RGB-анимациях яркость меняется через цветовые каналы; глобальная яркость контроллера остаётся стабильной.
+- **Автозатемнение в GNOME.** Через минуту бездействия свет приглушается и восстанавливается при возвращении к работе.
+- **Три темы и семь языков.** «Графит», «Океан» и «Светлая». Русский, английский, испанский, французский, немецкий, португальский и упрощённый китайский. Боковую панель можно свернуть до иконок.
 
-## Установка на Ubuntu 26.04
+## Совместимость
 
-Панели нужны Python 3, GTK 4.16 или новее, Libadwaita, PyGObject, Pycairo и пользовательская сессия systemd. Установщик драйвера проверяет модель ноутбука и наличие интерфейса Clevo WMI. Сборка проверена на Linux 7.0.0-48-generic с выключенным Secure Boot. При включённом Secure Boot DKMS-модулям нужна подпись, которой доверяет система.
+| | Проверенная конфигурация |
+| --- | --- |
+| Ноутбук | LYAMBDA LLT173M с интерфейсом Clevo WMI |
+| Система | Ubuntu 26.04, GNOME, ядро Linux 7.0.0-48-generic |
+| Подсветка | Одна RGB-зона. Все клавиши меняют цвет одновременно. Волны по отдельным клавишам требуют другой аппаратной конфигурации. |
+| Драйвер | DKMS-модули на базе исходников TUXEDO Computers. Сборка и загрузка проверены с выключенным Secure Boot. При включённом Secure Boot системе нужна доверенная подпись модулей. |
+
+Установщик драйвера проверяет модель ноутбука и наличие Clevo WMI. Другие модели в рамках этого релиза не проверялись. Панели нужны GTK 4.16 или новее, Libadwaita, Python 3, PyGObject, Pycairo и пользовательская сессия systemd.
+
+## Установка
+
+1. Скачай архив `clevo-light-v1.0.0.tar.gz` со [страницы релизов](https://github.com/ChuTTy32/clevo-light/releases/latest), распакуй и открой терминал в распакованной папке.
+2. Установи зависимости и приложение обычным пользователем.
+
+   ```bash
+   sudo apt install python3-gi python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1
+   ./install-user.py
+   ```
+
+3. Если драйвер Clevo Light ещё не установлен, запусти его установку из той же папки.
+
+   ```bash
+   sudo apt install dkms build-essential "linux-headers-$(uname -r)"
+   sudo bash ./setup-keyboard.sh
+   ```
+
+4. Открой **Clevo Light** в меню Ubuntu. Выбери эффект и нажми **«Применить»**.
+
+Для обновления приложения распакуй новый релиз и снова запусти `./install-user.py`. Профили, пресеты и настройки интерфейса хранятся отдельно в `${XDG_CONFIG_HOME:-~/.config}/clevo-light/`. Чтобы убрать драйвер, установленный скриптом Clevo Light, выполни `sudo bash ./setup-keyboard.sh rollback`.
+
+## Код и проверка
+
+- `studio.py`, `studio.css` и `light_art.py` отвечают за интерфейс и предпросмотр, `light_engine.py` — за эффекты и запись в Linux LED sysfs.
+- `i18n.py` и `translations.json` содержат поддержку языков.
+- В `driver/` находятся исходники TUXEDO Computers и конфигурация DKMS. Сведения об исходной версии и лицензии драйвера приведены в [UPSTREAM.txt](driver/UPSTREAM.txt) и [LICENSE](driver/LICENSE).
 
 ```bash
-sudo apt install python3-gi python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1
-./install-user.py
+/usr/bin/python3 -m unittest discover -s tests -v
 ```
 
-Если драйвер Clevo Light ещё не установлен, выполни команды ниже из каталога репозитория.
+Проект разработан с помощью Codex и проверен на LYAMBDA LLT173M.
 
-```bash
-sudo apt install dkms build-essential "linux-headers-$(uname -r)"
-sudo bash ./setup-keyboard.sh
-```
+## English summary
 
-Затем открой **Clevo Light** в меню приложений. Чтобы убрать установленный этим проектом драйвер, запусти `sudo bash ./setup-keyboard.sh rollback`.
+Clevo Light brings keyboard RGB control to the **LYAMBDA LLT173M** on **Ubuntu 26.04**. It supports 13 modes, adjustable brightness and cycle duration, custom presets, three themes, and seven interface languages including English. The laptop has one RGB zone, so all keys change color together. The applied profile is restored at sign-in.
 
-## Исходники
-
-- `studio.py`, `studio.css` и `light_art.py` отвечают за интерфейс и предпросмотр.
-- `light_engine.py` рассчитывает эффекты, хранит пресеты и управляет подсветкой через Linux LED sysfs.
-- `install-user.py` устанавливает панель, автозапуск и пользовательскую службу.
-- `driver/` содержит исходники драйвера TUXEDO Computers. Происхождение и условия лицензирования указаны в [UPSTREAM.txt](driver/UPSTREAM.txt) и [LICENSE](driver/LICENSE).
-
-По эффектам и их настройкам ориентировался на [OpenRGB](https://openrgb.org/plugin_effects.html) и [SignalRGB](https://docs.signalrgb.com/guides/effects-customization/how-to-customize-effects/). Приложение разработано с помощью Codex и проверено на ноутбуке LYAMBDA LLT173M.
+[Download the release](https://github.com/ChuTTy32/clevo-light/releases/latest). Extract the archive, run `./install-user.py` as your regular user after installing the dependencies listed above, then run `sudo bash ./setup-keyboard.sh` if the Clevo Light DKMS driver is not installed yet. Open **Clevo Light** from the app menu.
