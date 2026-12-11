@@ -1,0 +1,37 @@
+name: Hardware compatibility report
+description: Share a working, partial, or unsuccessful result from a Clevo WMI laptop.
+labels: [hardware]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Laptop brand and model
+      description: Include the Clevo platform or board name if you know it. Omit serial numbers.
+      placeholder: LYAMBDA LLT173M
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and kernel
+      description: Include the Clevo Light version, installation method, and Secure Boot state if known.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Result
+      options:
+        - Working
+        - Partially working
+        - No supported backlight detected
+        - Installation failed
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: What did you test?
+      description: Share which controls work, the number of zones if known, and any installation or resume issues. Remove serial numbers and other personal details from logs.
+    validations:
+      required: true
