@@ -1,42 +1,118 @@
-window, headerbar { color: #f1f1f5; background: #19191d; }
-headerbar { box-shadow: inset 0 -1px #34343b; }
-.brand { font-size: 15px; font-weight: 750; }
-.device { color: #c2c2cb; font-size: 12px; }
-.library { background: #202024; border-right: 1px solid #363640; padding: 18px 12px 12px; }
-.caption { color: #c2c2cb; font-size: 13px; font-weight: 700; }
-.library-title { margin-left: 9px; margin-bottom: 5px; }
+.studio-window {
+  color: #f5f2fb;
+  background: #101015;
+}
+.studio-shell {
+  background:
+    radial-gradient(ellipse at 23% 0%, alpha(#342240, .54), transparent 58%),
+    radial-gradient(ellipse at 100% 100%, alpha(#123b3b, .34), transparent 58%),
+    #0d0d13;
+}
+.studio-header {
+  background: alpha(#121017, .85);
+  box-shadow: inset 0 -1px alpha(#cfc1e4, .14);
+  min-height: 48px;
+}
+.brand { font-size: 15px; font-weight: 780; }
+.brand-mark {
+  background: linear-gradient(147deg, #74418d, #36243f 54%, #272136);
+  border-radius: 9px;
+  border: 1px solid alpha(#f2ccff, .36);
+}
+.device { color: #cec6db; font-size: 12px; }
+.preset-menu > button, .compact-picker > button {
+  color: #e9e1f4;
+  background: alpha(#77658e, .19);
+  border: 1px solid alpha(#c5aee4, .21);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+.preset-menu > button:hover, .compact-picker > button:hover {
+  background: alpha(#77658e, .32);
+}
+.library {
+  background: linear-gradient(156deg, #211a2a, #17151e 44%, #1a1923);
+  border-radius: 24px;
+  border: 1px solid alpha(#c8addf, .20);
+  box-shadow: inset 0 1px alpha(#ead0ff, .09), 0 5px 17px alpha(#000, .24);
+  padding: 17px 11px 12px;
+}
+.library separator { background: alpha(#c1acd5, .15); min-height: 1px; }
+.caption { color: #c5b9d1; font-size: 12px; font-weight: 650; }
+.library-title { margin-left: 11px; }
 .effect {
-  padding: 7px 8px; border-radius: 9px; background: transparent;
+  background: transparent;
   border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 5px 11px;
 }
-.effect:hover { background: #2b2b32; }
-.effect.selected { background: #33334a; border-color: #505072; }
+.effect:hover { background: alpha(#a085bd, .14); }
+.effect.selected {
+  color: #fff6ff;
+  background: linear-gradient(96deg, #653375, #40234e 37%, #242035 100%);
+  border-color: alpha(#d88df7, .52);
+  box-shadow: inset 0 1px alpha(#ffb3ff, .20), 0 2px 8px alpha(#d660fa, .19);
+}
 .effect-name { font-weight: 650; font-size: 13px; }
-.selection-mark { color: #c4c6ff; }
-.thumb { border-radius: 6px; }
-.workspace { background: #19191d; }
-.hero-title { font-size: 36px; letter-spacing: -1.3px; font-weight: 800; }
-.body { color: #c0c0cc; font-size: 14px; }
-.stage { border: 1px solid #393944; border-radius: 14px; background: #1d1d23; }
-.stage-label { padding: 8px 14px; border-top: 1px solid #373740; background: #232329; }
-.preview-heading { color: #dfdfe8; font-size: 12px; font-weight: 650; }
-.panel { background: #232328; border-radius: 13px; border: 1px solid #383842; padding: 15px 18px; }
+.selection-mark {
+  background: #f293ff;
+  border-radius: 999px;
+  box-shadow: 0 0 6px #ec70fc;
+}
+.effect-icon { opacity: .92; }
+.workspace { background: transparent; }
+.hero-title { font-size: 35px; letter-spacing: -1.2px; font-weight: 760; }
+.body { color: #c7bfd4; font-size: 14px; }
+.stage {
+  border: 1px solid alpha(#cdb4e9, .25);
+  border-radius: 21px;
+  background: linear-gradient(102deg, #130e21, #101b25);
+}
+.stage-label {
+  padding: 9px 16px;
+  border-top: 1px solid alpha(#d8c6f4, .17);
+  background: alpha(#17131f, .84);
+}
+.preview-heading { color: #eadff6; font-size: 12px; font-weight: 650; }
+.panel {
+  background: linear-gradient(155deg, alpha(#352a42, .90), alpha(#201e2e, .96) 56%, #1c212c);
+  border-radius: 17px;
+  border: 1px solid alpha(#c9b0e8, .23);
+  box-shadow: inset 0 1px alpha(#ead0ff, .08);
+  padding: 13px 15px;
+}
+.colors-card {
+  background: linear-gradient(155deg, #332341, #262237 55%, #1d2732);
+}
+.card-heading { font-weight: 750; font-size: 15px; }
 .value {
-  color: #dedfff; background: #38384b; border-radius: 5px;
-  padding: 2px 6px; font-size: 12px; font-weight: 700;
+  color: #f1d8fc; background: alpha(#887296, .31); border-radius: 8px;
+  padding: 3px 7px; font-size: 12px; font-weight: 700;
 }
-.setting { font-weight: 650; }
-scale { padding: 8px 0; }
-scale trough { background: #494954; min-height: 4px; }
-scale highlight { background: #a7aaff; }
-scale slider { background: #eeeefe; }
-.footer { padding: 9px 18px; border-top: 1px solid #373740; background: #202024; }
-button#clevo-apply:not(:disabled) { background-color: #b6baff; background-image: none; opacity: 1; color: #17172a; border-radius: 9px; padding: 8px 20px; font-weight: 750; }
-button#clevo-apply:hover { background-color: #cbceff; }
-.hint { color: #bdbdc8; font-size: 12px; }
+.setting { color: #e6ddf1; font-weight: 600; font-size: 13px; }
+scale { padding: 7px 0; }
+scale trough { background: #4a405a; min-height: 4px; }
+scale highlight { background: linear-gradient(90deg, #cf76e6, #a5a6ff); }
+scale slider { background: #faf4ff; box-shadow: 0 0 6px alpha(#e1acff, .47); }
+.footer {
+  padding: 8px 13px;
+  border: 1px solid alpha(#c1a8da, .16);
+  border-radius: 15px;
+  background: alpha(#211c2c, .88);
+}
+button#clevo-apply.suggested-action:not(:disabled) {
+  background: linear-gradient(113deg, #efb9f4, #c0b4ff 75%, #a7c7f5);
+  box-shadow: inset 0 1px alpha(#fff, .34), 0 2px 6px alpha(#bb89ff, .18);
+  color: #21152b;
+  border-radius: 999px;
+  padding: 7px 17px;
+  font-weight: 750;
+}
+button#clevo-apply:hover:not(:disabled) { background: #f7d8ff; }
+button#clevo-apply:disabled { opacity: .67; border-radius: 999px; padding: 7px 17px; }
+.hint { color: #c7bdd2; font-size: 12px; }
 .palettebtn {
-  border-radius: 7px; padding: 4px 8px; min-height: 23px;
-  background: #33333d; font-size: 12px;
+  border-radius: 999px; padding: 4px 8px; min-height: 23px;
+  background: alpha(#8e76a7, .25); font-size: 12px;
 }
-.palettebtn:hover { background: #42424f; }
-button#clevo-apply:disabled { opacity: 0.62; }
+.palettebtn:hover { background: alpha(#a98cc5, .39); }

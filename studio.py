@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from light_art import Keyboard, artwork
+from light_art import Keyboard, effect_icon
 from light_engine import (
     CONFIG,
     FADE_SECONDS,
@@ -54,7 +54,7 @@ def picture(paintable, width, height):
 class Studio(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(
-            application=app, title="Clevo Light", default_width=974, default_height=720
+            application=app, title="Clevo Light", default_width=1060, default_height=754
         )
         self.set_size_request(350, 360)
         self.leds = devices()
@@ -74,28 +74,34 @@ class Studio(Adw.ApplicationWindow):
         self.loading = False
         self.applying = False
 
+        self.add_css_class("studio-window")
         view = Adw.ToolbarView()
+        view.add_css_class("studio-shell")
         self.set_content(view)
         bar = Adw.HeaderBar()
+        bar.add_css_class("studio-header")
         bar.set_title_widget(label(""))
         brand = box(spacing=9, valign=Gtk.Align.CENTER)
-        brand.append(picture(artwork("spectrum", 28, 22), 28, 22))
+        mark = picture(effect_icon("brand"), 26, 26)
+        mark.add_css_class("brand-mark")
+        brand.append(mark)
         brand.append(label("Clevo Light", "brand"))
         bar.pack_start(brand)
         status = "Клавиатура  ·  " + (f"RGB × {self.zones}" if self.rgb else "белый свет")
         self.status = label(status if self.leds else "Клавиатура недоступна", "device")
         bar.pack_end(self.status)
         library = Gtk.MenuButton(label="Мои пресеты", tooltip_text="Сохранённые наборы настроек")
-        library.add_css_class("flat")
+        library.add_css_class("preset-menu")
         self.presets_popup = Gtk.Popover()
         library.set_popover(self.presets_popup)
         self.presets_popup.connect("show", lambda *_: self.build_presets())
         bar.pack_end(library)
         view.add_top_bar(bar)
 
-        split = box()
+        split = box(spacing=8, margin_start=15, margin_end=12, margin_top=9, margin_bottom=10)
+        split.add_css_class("desktop")
         view.set_content(split)
-        self.side = box(True, 7, width_request=217, hexpand=False)
+        self.side = box(True, 9, width_request=214, hexpand=False)
         self.side.add_css_class("library")
         title = label("Эффекты", "caption")
         title.add_css_class("library-title")
@@ -114,9 +120,11 @@ class Studio(Adw.ApplicationWindow):
             tile = Gtk.Button()
             tile.add_css_class("effect")
             content = box(spacing=10)
-            content.append(picture(artwork(mode, 48, 30), 48, 30))
+            icon = picture(effect_icon(mode), 22, 22)
+            icon.add_css_class("effect-icon")
+            content.append(icon)
             content.append(label(MODES[mode][0], "effect-name", hexpand=True))
-            check = Gtk.Image.new_from_icon_name("object-select-symbolic")
+            check = Gtk.Box(width_request=5, height_request=5, valign=Gtk.Align.CENTER)
             check.add_css_class("selection-mark")
             content.append(check)
             self.checks[mode] = check
@@ -127,11 +135,12 @@ class Studio(Adw.ApplicationWindow):
 
         scroll = Gtk.ScrolledWindow(hexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         split.append(scroll)
-        main = box(True, 16, margin_top=24, margin_bottom=20, margin_start=26, margin_end=26)
+        main = box(True, 16, margin_top=11, margin_bottom=12, margin_start=14, margin_end=14)
         scroll.add_css_class("workspace")
         scroll.set_child(main)
         self.compact = Gtk.DropDown.new_from_strings([MODES[m][0] for m in self.modes])
         self.compact.set_visible(False)
+        self.compact.add_css_class("compact-picker")
         self.compact.connect(
             "notify::selected", lambda w, _: self.select(self.modes[w.get_selected()])
         )
@@ -140,21 +149,21 @@ class Studio(Adw.ApplicationWindow):
         narrow.add_setter(self.side, "visible", False)
         narrow.add_setter(self.compact, "visible", True)
         narrow.add_setter(self.status, "visible", False)
-        heading = box(True, 1)
+        heading = box(True, 4)
         self.title_text = label("", "hero-title")
         self.desc = label("", "body", wrap=True)
         heading.append(self.title_text)
         heading.append(self.desc)
         main.append(heading)
         stage = box(True)
+        stage.set_hexpand(True)
         stage.add_css_class("stage")
         stage.set_overflow(Gtk.Overflow.HIDDEN)
         self.preview = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.COVER)
         aspect = Gtk.AspectFrame(
-            ratio=self.keyboard.W / self.keyboard.H, obey_child=False, height_request=204
+            ratio=self.keyboard.W / self.keyboard.H, obey_child=False, height_request=232
         )
-        narrow.add_setter(aspect, "height-request", 115)
-        self.add_breakpoint(narrow)
+        narrow.add_setter(aspect, "height-request", 121)
         aspect.set_child(self.preview)
         stage.append(aspect)
         preview_info = box(spacing=8)
@@ -164,20 +173,28 @@ class Studio(Adw.ApplicationWindow):
         preview_info.append(label("Одна зона" if self.zones == 1 else f"Зон: {self.zones}", "hint"))
         stage.append(preview_info)
         main.append(stage)
-        self.controls = box(True, 13)
-        self.controls.add_css_class("panel")
+        self.controls = box(spacing=12)
+        self.controls.add_css_class("controls")
+        sliders = box(True, 9, hexpand=True)
+        sliders.add_css_class("panel")
+        sliders.append(label("Параметры", "card-heading"))
+        self.controls.append(sliders)
+        narrow.add_setter(self.controls, "orientation", Gtk.Orientation.VERTICAL)
+        self.add_breakpoint(narrow)
         main.append(self.controls)
         self.level_row, self.level = self.slider(
-            "Яркость", 0, 100, self.profile.level, "%", "level"
+            "Яркость", 0, 100, self.profile.level, "%", "level", sliders
         )
         self.speed_row, self.speed = self.slider(
-            "Длительность цикла", 3, 40, self.profile.period, " с", "period"
+            "Длительность цикла", 3, 40, self.profile.period, " с", "period", sliders
         )
-        self.colors_row = box(True, 8)
+        self.colors_row = box(True, 11, hexpand=True)
+        self.colors_row.add_css_class("panel")
+        self.colors_row.add_css_class("colors-card")
         self.controls.append(self.colors_row)
         self.color_head = box(spacing=8)
         self.colors_row.append(self.color_head)
-        self.color_title = label("Цвет", "setting", hexpand=True)
+        self.color_title = label("Цвет", "card-heading", hexpand=True)
         self.color_head.append(self.color_title)
         self.choosers = []
         for i in range(3):
@@ -187,10 +204,10 @@ class Studio(Adw.ApplicationWindow):
             self.color_head.append(chooser)
         self.presets = Gtk.FlowBox(
             selection_mode=Gtk.SelectionMode.NONE,
-            max_children_per_line=4,
+            max_children_per_line=2,
             min_children_per_line=1,
-            column_spacing=5,
-            row_spacing=2,
+            column_spacing=6,
+            row_spacing=5,
             halign=Gtk.Align.START,
         )
         swatches = Gtk.CssProvider()
@@ -216,7 +233,7 @@ class Studio(Adw.ApplicationWindow):
             "Чтобы снова включить подсветку, выбери любой цветовой эффект.", "body", wrap=True
         )
         main.append(self.off_note)
-        footer = box(spacing=10)
+        footer = box(spacing=10, margin_start=15, margin_end=15, margin_bottom=13)
         footer.add_css_class("footer")
         self.feedback = label("", "hint", wrap=True, hexpand=True)
         footer.append(self.feedback)
@@ -286,7 +303,7 @@ class Studio(Adw.ApplicationWindow):
         self.sync()
         self.presets_popup.popdown()
 
-    def slider(self, title, low, high, initial, unit, field):
+    def slider(self, title, low, high, initial, unit, field, parent):
         group = box(True, 2)
         top = box()
         top.append(label(title, "setting", hexpand=True))
@@ -309,7 +326,7 @@ class Studio(Adw.ApplicationWindow):
 
         scale.connect("value-changed", changed)
         group.append(scale)
-        self.controls.append(group)
+        parent.append(group)
         return group, scale
 
     def select(self, mode):

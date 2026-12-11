@@ -1,6 +1,5 @@
 """Artwork for the effect library and the illuminated keyboard preview."""
 
-import colorsys
 import math
 
 import cairo
@@ -31,101 +30,82 @@ def rounded(ctx, x, y, w, h, r):
     ctx.close_path()
 
 
-def artwork(mode, w=126, h=78):
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+def effect_icon(mode):
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 24, 24)
     c = cairo.Context(surface)
-    c.scale(w / 126, h / 78)
-    c.set_source_rgb(0.075, 0.085, 0.10)
-    c.paint()
-    c.set_line_width(1.7)
-    if mode == "spectrum":
-        for i in range(90):
-            t = i / 90
-            c.set_source_rgb(*colorsys.hsv_to_rgb(0.80 - 0.78 * t, 0.70, 0.98))
-            c.move_to(-34 + i * 2.15, 86)
-            c.curve_to(-58 + i * 2.15, 46, 61 + i * 1.35, 28, 12 + i * 1.47, -9)
-            c.stroke()
-    elif mode == "breath":
-        c.translate(69, 38)
-        c.scale(1.53, 0.89)
-        for i in range(19):
-            v = (math.cos(i * 0.48) + 1) / 2
-            c.set_source_rgb(0.24 + 0.73 * v, 0.11 + 0.25 * v, 0.32 + 0.51 * v)
-            c.arc(0, 0, 3 + i * 3.6, 0, math.tau)
-            c.stroke()
-    elif mode in ("tide", "gradient", "aurora", "ember", "moon"):
-        hue_start, hue_span = {
-            "tide": (0.48, 0.16),
-            "gradient": (0.77, 0.35),
-            "aurora": (0.37, 0.39),
-            "ember": (0.01, 0.12),
-            "moon": (0.56, 0.12),
-        }[mode]
-        for i in range(52):
-            t = i / 51
-            c.set_source_rgb(
-                *colorsys.hsv_to_rgb(
-                    (hue_start + hue_span * t) % 1,
-                    0.72,
-                    0.35 + 0.65 * math.sin(math.pi * t),
-                )
-            )
-            y = i * 1.9
-            c.move_to(-3, y - 7)
-            c.curve_to(
-                30, y + 22, 68, y - 55 if mode in ("tide", "aurora", "moon") else y + 36, 130, y - 8
-            )
-            c.stroke()
+    c.set_source_rgba(0.94, 0.93, 0.97, 0.94)
+    c.set_line_width(1.45)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.set_line_join(cairo.LINE_JOIN_ROUND)
+
+    if mode == "brand":
+        c.move_to(13, 3.5)
+        for x, y in ((6.6, 12.9), (12, 12.9), (10.9, 20.5), (17.5, 10.8), (12.1, 10.8)):
+            c.line_to(x, y)
+        c.close_path()
+    elif mode in ("breath", "solid", "gradient", "idle"):
+        c.arc(12, 12, 7.7, 0, math.tau)
+        c.stroke()
+        if mode == "breath":
+            c.arc(12, 12, 3.6, 0, math.tau)
+        elif mode == "solid":
+            c.arc(12, 12, 2.45, 0, math.tau)
+            c.fill()
+        elif mode == "gradient":
+            c.move_to(6.8, 17.2)
+            c.line_to(17.2, 6.8)
+        else:
+            c.move_to(12, 7)
+            c.line_to(12, 12)
+            c.line_to(15.7, 13.8)
+    elif mode in ("spectrum", "tide", "aurora"):
+        for y in (8, 13, 18) if mode != "tide" else (9, 16):
+            c.move_to(3, y)
+            if mode == "spectrum":
+                c.curve_to(6, y - 4, 18, y - 4, 21, y)
+            else:
+                c.curve_to(8, y - 7, 15, y + 6, 21, y - 1)
     elif mode == "pulse":
-        for i, hue in enumerate((0.92, 0.68, 0.47)):
-            c.set_source_rgb(*colorsys.hsv_to_rgb(hue, 0.59, 0.97))
-            c.move_to(i * 42, 59)
-            c.curve_to(i * 42 + 14, 59, i * 42 + 9, 20, i * 42 + 21, 20)
-            c.curve_to(i * 42 + 33, 20, i * 42 + 28, 59, (i + 1) * 42, 59)
-            c.stroke()
+        c.move_to(2.6, 13)
+        for x, y in ((7, 13), (9.5, 6), (12.8, 17.7), (15.4, 10.6), (17, 13), (21.4, 13)):
+            c.line_to(x, y)
+    elif mode == "off":
+        c.arc(12, 12, 7.8, -math.pi / 4, 5 * math.pi / 4)
+        c.move_to(12, 3.4)
+        c.line_to(12, 11.6)
+    elif mode == "moon":
+        c.move_to(19.8, 14.2)
+        c.curve_to(10.5, 17.3, 6.5, 8.6, 13, 4)
+        c.curve_to(4.5, 2.4, 1.8, 12.8, 6.5, 17.1)
+        c.curve_to(11, 22.6, 18.7, 19.8, 19.8, 14.2)
+    elif mode == "ember":
+        c.move_to(12, 3.3)
+        c.curve_to(18.5, 9.2, 20, 12.3, 18.8, 15.5)
+        c.curve_to(17, 22.3, 6, 22.3, 5.2, 15.3)
+        c.curve_to(4.8, 12.5, 7.1, 8.8, 9.1, 7.5)
+        c.curve_to(9.4, 11.4, 12.2, 9.8, 12, 3.3)
     elif mode == "watercolor":
-        for x, y, channels in (
-            (29, 22, (0.98, 0.42, 0.62)),
-            (99, 22, (0.44, 0.53, 0.98)),
-            (62, 70, (0.35, 0.9, 0.88)),
-        ):
-            wash = cairo.RadialGradient(x, y, 0, x, y, 69)
-            wash.add_color_stop_rgba(0, *channels, 0.98)
-            wash.add_color_stop_rgba(1, *channels, 0)
-            c.set_source(wash)
-            c.paint()
+        c.move_to(12, 3.5)
+        c.curve_to(9, 8, 5.4, 11.4, 5.4, 15)
+        c.curve_to(5.4, 22.5, 18.6, 22.5, 18.6, 15)
+        c.curve_to(18.6, 11.4, 15, 8, 12, 3.5)
+        c.move_to(8.7, 15)
+        c.curve_to(8.7, 17.6, 10.1, 18, 11.7, 18)
     elif mode == "starlight":
-        for x, y, r in ((24, 25, 2), (45, 54, 3.5), (68, 32, 6), (97, 51, 2.5), (109, 16, 2)):
-            glow = cairo.RadialGradient(x, y, 0, x, y, 4 * r)
-            glow.add_color_stop_rgba(0, 0.66, 0.64, 0.98, 0.72)
-            glow.add_color_stop_rgba(1, 0.32, 0.36, 1, 0)
-            c.set_source(glow)
-            c.paint()
-            c.set_source_rgb(0.81, 0.80, 1)
-            c.arc(x, y, r * 0.34, 0, math.tau)
-            c.fill()
-    elif mode == "idle":
-        for i in range(13):
-            alpha = 1 - i / 13
-            c.set_source_rgba(0.74, 0.80, 1, alpha)
-            rounded(c, 9 + i * 8.5, 39 - 20 * alpha, 4, 40 * alpha, 1.8)
-            c.fill()
-    elif mode == "solid":
-        c.set_source_rgb(0.63, 0.35, 0.15)
-        c.paint()
-        for i in range(26):
-            t = i / 25
-            c.set_source_rgb(0.97 - 0.31 * t, 0.84 - 0.45 * t, 0.64 - 0.45 * t)
-            c.move_to(-15 + i * 7, 0)
-            c.line_to(-72 + i * 7, 78)
-            c.set_line_width(8)
-            c.stroke()
-    else:
-        for x in range(4, 126, 8):
-            for y in range(3, 78, 8):
-                c.set_source_rgb(0.27, 0.29, 0.31)
-                c.arc(x, y, 1, 0, math.tau)
-                c.fill()
+        for x, y, size in ((10, 13, 6), (18.2, 5.7, 2.3)):
+            c.move_to(x, y - size)
+            for dx, dy in (
+                (0.22, -0.22),
+                (1, 0),
+                (0.22, 0.22),
+                (0, 1),
+                (-0.22, 0.22),
+                (-1, 0),
+                (-0.22, -0.22),
+                (0, -1),
+            ):
+                c.line_to(x + dx * size, y + dy * size)
+    c.stroke()
     return texture(surface)
 
 
@@ -149,28 +129,52 @@ class Keyboard:
         base = cairo.Context(self.base)
         masks = [cairo.Context(s) for s in self.masks]
         gradient = cairo.LinearGradient(0, 0, self.W, self.H)
-        gradient.add_color_stop_rgb(0, 0.094, 0.105, 0.122)
-        gradient.add_color_stop_rgb(1, 0.052, 0.059, 0.073)
+        gradient.add_color_stop_rgb(0, 0.031, 0.031, 0.049)
+        gradient.add_color_stop_rgb(0.47, 0.070, 0.045, 0.105)
+        gradient.add_color_stop_rgb(1, 0.011, 0.026, 0.037)
         base.set_source(gradient)
         base.paint()
-        for y in range(14, self.H, 16):
-            for x in range(12, self.W, 16):
-                base.set_source_rgba(0.75, 0.80, 0.85, 0.115)
-                base.rectangle(x, y, 1.3, 1.3)
-                base.fill()
+        for x, y, radius, color in (
+            (324, 76, 550, (0.43, 0.14, 0.63)),
+            (886, 292, 420, (0.07, 0.36, 0.44)),
+        ):
+            aura = cairo.RadialGradient(x, y, 0, x, y, radius)
+            aura.add_color_stop_rgba(0, *color, 0.25)
+            aura.add_color_stop_rgba(1, *color, 0)
+            base.set_source(aura)
+            base.paint()
+        for i in range(90):
+            t = i / 90
+            base.set_line_width(2)
+            base.set_source_rgba(
+                0.46 - 0.35 * t,
+                0.19 + 0.52 * t,
+                0.62 + 0.24 * t,
+                0.115 * math.sin(math.pi * t) ** 2,
+            )
+            base.move_to(-110 + 440 * t, self.H + 40)
+            base.curve_to(
+                165 + 600 * t,
+                82 - 52 * t,
+                638 + 320 * t,
+                337 - 300 * t,
+                self.W + 80,
+                -145 + 270 * t,
+            )
+            base.stroke()
         for ctx in [base] + masks:
             ctx.transform(cairo.Matrix(1, -0.032, -0.13, 0.86, 74, 74))
         rounded(base, 6, 9, 928, 242, 14)
         base.set_source_rgba(0, 0, 0, 0.40)
         base.fill()
         rounded(base, 0, 0, 928, 242, 14)
-        base.set_source_rgb(0.17, 0.18, 0.20)
+        base.set_source_rgb(0.091, 0.083, 0.116)
         base.fill_preserve()
-        base.set_source_rgb(0.36, 0.38, 0.40)
+        base.set_source_rgb(0.30, 0.27, 0.38)
         base.set_line_width(1.5)
         base.stroke()
         rounded(base, 8, 7, 912, 226, 10)
-        base.set_source_rgb(0.075, 0.081, 0.093)
+        base.set_source_rgb(0.040, 0.038, 0.054)
         base.fill()
         for row, (main, pad) in enumerate(zip(ROWS, PAD)):
             self.row(base, masks, main, 18, 691, row)
@@ -188,10 +192,10 @@ class Keyboard:
             w = unit * weight
             mask = masks[min(2, int((x + w / 2) / 310))]
             rounded(base, x, y, w, 30, 4.2)
-            base.set_source_rgb(0.125, 0.134, 0.15)
+            base.set_source_rgb(0.085, 0.083, 0.102)
             base.fill_preserve()
             base.set_line_width(1.15)
-            base.set_source_rgb(0.285, 0.30, 0.32)
+            base.set_source_rgb(0.25, 0.237, 0.306)
             base.stroke()
             rounded(mask, x, y + 0.5, w, 29.8, 4.2)
             mask.set_source_rgba(1, 1, 1, 0.48)
