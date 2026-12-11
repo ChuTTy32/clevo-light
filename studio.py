@@ -2,19 +2,22 @@ import subprocess
 import threading
 import time
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
+from i18n import LANGUAGES, translate
 from light_art import Keyboard, effect_icon
 from light_engine import (
     CONFIG,
     FADE_SECONDS,
     FRAME_INTERVAL,
+    IDLE_SECONDS,
     MODES,
     PALETTES,
     commit,
@@ -55,19 +58,26 @@ def picture(paintable, width, height):
 
 
 class Studio(Adw.ApplicationWindow):
-    def __init__(self, app):
+    def __init__(self, app, *, draft=None, saved=None, size=(1060, 754)):
         super().__init__(
-            application=app, title="Clevo Light", default_width=1060, default_height=754
+            application=app, title="Clevo Light", default_width=size[0], default_height=size[1]
         )
         self.set_size_request(350, 360)
+        self.language_file = CONFIG.with_name("language")
+        try:
+            language = self.language_file.read_text().strip()
+        except OSError:
+            language = "ru"
+        self.language = language if language in LANGUAGES else "ru"
+        self.tr = partial(translate, self.language)
         self.leds = devices()
         self.zones = max(1, min(3, len(self.leds)))
         self.rgb = not self.leds or (self.leds[0] / "multi_intensity").exists()
         self.modes = list(MODES) if self.rgb else ["breath", "idle", "solid", "off"]
-        self.profile = load()
+        self.profile = draft if draft is not None else load()
         if self.profile.mode not in self.modes:
             self.profile = replace(self.profile, mode="solid")
-        self.saved = self.profile
+        self.saved = saved if saved is not None else self.profile
         self.keyboard = Keyboard(self.zones)
         self.start = time.monotonic()
         self.timer = None
@@ -101,33 +111,60 @@ class Studio(Adw.ApplicationWindow):
         brand_name = label("Clevo Light", "brand")
         brand.append(brand_name)
         bar.pack_start(brand)
-        status = "Клавиатура  ·  " + (f"RGB × {self.zones}" if self.rgb else "белый свет")
-        self.status = label(status if self.leds else "Клавиатура недоступна", "device")
+        status = (
+            self.tr("Клавиатура")
+            + "  ·  "
+            + (f"RGB × {self.zones}" if self.rgb else self.tr("белый свет"))
+        )
+        self.status = label(status if self.leds else self.tr("Клавиатура недоступна"), "device")
         bar.pack_end(self.status)
-        library = Gtk.MenuButton(label="Мои пресеты", tooltip_text="Сохранённые наборы настроек")
+        library = Gtk.MenuButton(tooltip_text=self.tr("Сохранённые наборы настроек"))
         library.add_css_class("preset-menu")
+        library.update_property([Gtk.AccessibleProperty.LABEL], [self.tr("Мои пресеты")])
+        library_content = box(spacing=7)
+        library_content.append(Gtk.Image.new_from_icon_name("folder-symbolic"))
+        library_label = label(self.tr("Мои пресеты"))
+        library_content.append(library_label)
+        library.set_child(library_content)
         self.presets_popup = Gtk.Popover()
         library.set_popover(self.presets_popup)
         self.presets_popup.connect("show", lambda *_: self.build_presets())
         bar.pack_end(library)
         appearance = Gtk.MenuButton(
-            icon_name="color-select-symbolic", tooltip_text="Тема оформления"
+            icon_name="color-select-symbolic", tooltip_text=self.tr("Тема оформления")
         )
         appearance.add_css_class("theme-menu")
-        appearance.update_property([Gtk.AccessibleProperty.LABEL], ["Тема оформления"])
+        appearance.update_property([Gtk.AccessibleProperty.LABEL], [self.tr("Тема оформления")])
         theme_popup = Gtk.Popover()
         theme_list = box(True, 3, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
         theme_popup.set_child(theme_list)
         appearance.set_popover(theme_popup)
         self.theme_options = {}
         for key, name in THEMES.items():
-            choice = Gtk.CheckButton(label=name)
+            choice = Gtk.CheckButton(label=self.tr(name))
             if self.theme_options:
                 choice.set_group(next(iter(self.theme_options.values())))
             choice.connect("toggled", self.choose_theme, key, theme_popup)
             theme_list.append(choice)
             self.theme_options[key] = choice
         bar.pack_end(appearance)
+        self.language_menu = Gtk.MenuButton(
+            icon_name="preferences-desktop-locale-symbolic", tooltip_text=self.tr("Язык интерфейса")
+        )
+        self.language_menu.add_css_class("theme-menu")
+        self.language_menu.update_property(
+            [Gtk.AccessibleProperty.LABEL], [self.tr("Язык интерфейса")]
+        )
+        language_popup = Gtk.Popover()
+        language_list = box(True, 3, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+        for code, name in LANGUAGES.items():
+            choice = Gtk.Button(label=name)
+            choice.add_css_class("flat")
+            choice.connect("clicked", self.choose_language, code, language_popup)
+            language_list.append(choice)
+        language_popup.set_child(language_list)
+        self.language_menu.set_popover(language_popup)
+        bar.pack_end(self.language_menu)
         view.add_top_bar(bar)
 
         split = box(spacing=8, margin_start=15, margin_end=12, margin_top=9, margin_bottom=10)
@@ -141,7 +178,7 @@ class Studio(Adw.ApplicationWindow):
         self.sidebar_toggle.set_size_request(40, 35)
         self.sidebar_toggle.connect("clicked", self.toggle_sidebar)
         sidebar_header.append(self.sidebar_toggle)
-        title = label("Эффекты", "caption", margin_start=6)
+        title = label(self.tr("Эффекты"), "caption", margin_start=6)
         sidebar_header.append(self.rail_label(title))
         self.side.append(sidebar_header)
         rail = Gtk.ScrolledWindow(
@@ -164,9 +201,11 @@ class Studio(Adw.ApplicationWindow):
             icon.add_css_class("effect-icon")
             self.icons[mode] = icon
             content.append(icon)
-            title = MODES[mode][0]
+            title = self.tr(MODES[mode][0])
             text = box(spacing=6, width_request=147, margin_start=9)
-            text.append(label(title, "effect-name", hexpand=True))
+            text.append(
+                label(title, "effect-name", hexpand=True, ellipsize=Pango.EllipsizeMode.END)
+            )
             tile.set_tooltip_text(title)
             tile.update_property([Gtk.AccessibleProperty.LABEL], [title])
             check = Gtk.Box(width_request=5, height_request=5, valign=Gtk.Align.CENTER)
@@ -184,7 +223,7 @@ class Studio(Adw.ApplicationWindow):
         main = box(True, 16, margin_top=11, margin_bottom=12, margin_start=14, margin_end=14)
         scroll.add_css_class("workspace")
         scroll.set_child(main)
-        self.compact = Gtk.DropDown.new_from_strings([MODES[m][0] for m in self.modes])
+        self.compact = Gtk.DropDown.new_from_strings([self.tr(MODES[m][0]) for m in self.modes])
         self.compact.set_visible(False)
         self.compact.add_css_class("compact-picker")
         self.compact.connect("notify::selected", self.dropdown_changed)
@@ -195,8 +234,9 @@ class Studio(Adw.ApplicationWindow):
         narrow.add_setter(self.compact, "visible", True)
         narrow.add_setter(self.status, "visible", False)
         narrow.add_setter(brand_name, "visible", False)
+        narrow.add_setter(library_label, "visible", False)
         heading = box(True, 4)
-        self.title_text = label("", "hero-title")
+        self.title_text = label("", "hero-title", wrap=True)
         self.desc = label("", "body", wrap=True)
         heading.append(self.title_text)
         heading.append(self.desc)
@@ -215,16 +255,23 @@ class Studio(Adw.ApplicationWindow):
         stage.append(aspect)
         preview_info = box(spacing=8)
         preview_info.add_css_class("stage-label")
-        self.preview_heading = label("Предпросмотр", "preview-heading", hexpand=True)
+        self.preview_heading = label(self.tr("Предпросмотр"), "preview-heading", hexpand=True)
         preview_info.append(self.preview_heading)
-        preview_info.append(label("Одна зона" if self.zones == 1 else f"Зон: {self.zones}", "hint"))
+        preview_info.append(
+            label(
+                self.tr("Одна зона")
+                if self.zones == 1
+                else self.tr("Зон: {count}", count=self.zones),
+                "hint",
+            )
+        )
         stage.append(preview_info)
         main.append(stage)
         self.controls = box(spacing=12)
         self.controls.add_css_class("controls")
         sliders = box(True, 9, hexpand=True)
         sliders.add_css_class("panel")
-        sliders.append(label("Параметры", "card-heading"))
+        sliders.append(label(self.tr("Параметры"), "card-heading"))
         self.controls.append(sliders)
         narrow.add_setter(self.controls, "orientation", Gtk.Orientation.VERTICAL)
         medium.add_setter(self.controls, "orientation", Gtk.Orientation.VERTICAL)
@@ -232,10 +279,16 @@ class Studio(Adw.ApplicationWindow):
         self.add_breakpoint(narrow)
         main.append(self.controls)
         self.level_row, self.level = self.slider(
-            "Яркость", 0, 100, self.profile.level, "%", "level", sliders
+            self.tr("Яркость"), 0, 100, self.profile.level, "%", "level", sliders
         )
         self.speed_row, self.speed = self.slider(
-            "Длительность цикла", 3, 40, self.profile.period, " с", "period", sliders
+            self.tr("Длительность цикла"),
+            3,
+            40,
+            self.profile.period,
+            self.tr(" с"),
+            "period",
+            sliders,
         )
         self.colors_row = box(True, 11, hexpand=True)
         self.colors_row.add_css_class("panel")
@@ -243,11 +296,13 @@ class Studio(Adw.ApplicationWindow):
         self.controls.append(self.colors_row)
         self.color_head = box(spacing=8)
         self.colors_row.append(self.color_head)
-        self.color_title = label("Цвет", "card-heading", hexpand=True)
+        self.color_title = label(self.tr("Цвет"), "card-heading", hexpand=True)
         self.color_head.append(self.color_title)
         self.choosers = []
         for i in range(3):
-            chooser = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False))
+            chooser = Gtk.ColorDialogButton(
+                dialog=Gtk.ColorDialog(with_alpha=False, title=self.tr("Цвет"))
+            )
             chooser.connect("notify::rgba", lambda btn, _, n=i: self.color_change(btn, n))
             self.choosers.append(chooser)
             self.color_head.append(chooser)
@@ -262,7 +317,7 @@ class Studio(Adw.ApplicationWindow):
         swatches = Gtk.CssProvider()
         swatch_rules = []
         for i, (name, palette) in enumerate(PALETTES.items()):
-            b = Gtk.Button(tooltip_text=name)
+            b = Gtk.Button(tooltip_text=self.tr(name))
             chip = box(spacing=5)
             swatch = box(width_request=18, height_request=10, valign=Gtk.Align.CENTER)
             swatch.add_css_class(f"swatch-{i}")
@@ -270,7 +325,7 @@ class Studio(Adw.ApplicationWindow):
                 f".swatch-{i} {{ border-radius: 5px; background: linear-gradient(90deg, {', '.join(palette)}); }}"
             )
             chip.append(swatch)
-            chip.append(label(name))
+            chip.append(label(self.tr(name), ellipsize=Pango.EllipsizeMode.END))
             b.set_child(chip)
             b.add_css_class("palettebtn")
             b.connect("clicked", lambda _, p=palette: self.palette(p))
@@ -279,7 +334,9 @@ class Studio(Adw.ApplicationWindow):
         Gtk.StyleContext.add_provider_for_display(self.get_display(), swatches, 601)
         self.colors_row.append(self.presets)
         self.off_note = label(
-            "Чтобы снова включить подсветку, выбери любой цветовой эффект.", "body", wrap=True
+            self.tr("Чтобы снова включить подсветку, выбери любой цветовой эффект."),
+            "body",
+            wrap=True,
         )
         main.append(self.off_note)
         footer = box(spacing=10, margin_start=15, margin_end=15, margin_bottom=13)
@@ -287,7 +344,8 @@ class Studio(Adw.ApplicationWindow):
         self.feedback = label("", "hint", wrap=True, hexpand=True)
         footer.append(self.feedback)
         self.apply = Gtk.Button(
-            label="Применить", tooltip_text="Применить и сохранить для следующего входа"
+            label=self.tr("Применить"),
+            tooltip_text=self.tr("Применить и сохранить для следующего входа"),
         )
         self.apply.set_name("clevo-apply")
         self.apply.add_css_class("suggested-action")
@@ -305,6 +363,34 @@ class Studio(Adw.ApplicationWindow):
         self.sync_sidebar()
         self.sync()
 
+    def choose_language(self, button, code, popup):
+        popup.popdown()
+        if code == self.language or self.applying:
+            return
+        try:
+            store(f"{code}\n".encode(), self.language_file)
+        except OSError as error:
+            self.feedback.set_label(self.tr("Не удалось сохранить язык · {error}", error=error))
+            return
+        window = Studio(
+            self.get_application(),
+            draft=self.profile,
+            saved=self.saved,
+            size=self.get_default_size()
+            if self.is_maximized()
+            else (self.get_width(), self.get_height()),
+        )
+        if self.is_maximized():
+            window.maximize()
+        window.present()
+        self.close()
+
+    def localized_error(self, error):
+        detail = str(error)
+        if detail == "Файл пресетов повреждён · presets.json":
+            return self.tr("Файл пресетов повреждён · {file}", file="presets.json")
+        return self.tr(detail)
+
     def choose_theme(self, button, key, popup):
         if not button.get_active() or key == self.theme:
             return
@@ -321,7 +407,7 @@ class Studio(Adw.ApplicationWindow):
             try:
                 store(f"{key}\n".encode(), self.theme_preference)
             except OSError as error:
-                self.feedback.set_label(f"Не удалось сохранить тему · {error}")
+                self.feedback.set_label(self.tr("Не удалось сохранить тему · {error}", error=error))
 
     def rail_label(self, widget):
         revealer = Gtk.Revealer(
@@ -343,7 +429,7 @@ class Studio(Adw.ApplicationWindow):
     def sync_sidebar(self):
         for revealer in self.sidebar_labels:
             revealer.set_reveal_child(self.sidebar_expanded)
-        hint = "Свернуть панель" if self.sidebar_expanded else "Развернуть панель"
+        hint = self.tr("Свернуть панель") if self.sidebar_expanded else self.tr("Развернуть панель")
         self.sidebar_toggle.set_tooltip_text(hint)
         self.sidebar_toggle.set_icon_name(
             "go-previous-symbolic" if self.sidebar_expanded else "sidebar-show-symbolic"
@@ -356,7 +442,7 @@ class Studio(Adw.ApplicationWindow):
         try:
             entries = presets()
         except (OSError, ValueError) as err:
-            content.append(label(str(err), "hint", wrap=True))
+            content.append(label(self.localized_error(err), "hint", wrap=True))
             return
         if entries:
             listing = box(True, 4)
@@ -372,19 +458,26 @@ class Studio(Adw.ApplicationWindow):
             select = Gtk.Button(label=name, hexpand=True)
             select.set_sensitive(saved.mode in self.modes)
             select.connect("clicked", lambda _, p=saved: self.open_preset(p))
-            remove = Gtk.Button(icon_name="edit-delete-symbolic", tooltip_text=f"Удалить «{name}»")
+            remove = Gtk.Button(
+                icon_name="edit-delete-symbolic",
+                tooltip_text=self.tr("Удалить «{name}»", name=name),
+            )
             remove.connect("clicked", lambda _, n=name: self.update_preset(n, None))
             row.append(select)
             row.append(remove)
             listing.append(row)
-        name_entry = Gtk.Entry(placeholder_text="Название пресета", max_length=40)
+        name_entry = Gtk.Entry(placeholder_text=self.tr("Название пресета"), max_length=40)
         content.append(name_entry)
-        add = Gtk.Button(label="Сохранить текущие настройки", sensitive=False)
+        add = Gtk.Button(label=self.tr("Сохранить текущие настройки"), sensitive=False)
 
         def rename(entry):
             name = entry.get_text().strip()
             add.set_sensitive(bool(name))
-            add.set_label("Обновить пресет" if name in entries else "Сохранить текущие настройки")
+            add.set_label(
+                self.tr("Обновить пресет")
+                if name in entries
+                else self.tr("Сохранить текущие настройки")
+            )
 
         name_entry.connect("changed", rename)
         add.connect("clicked", lambda *_: self.update_preset(name_entry.get_text(), self.profile))
@@ -394,7 +487,7 @@ class Studio(Adw.ApplicationWindow):
         try:
             edit_preset(name, profile)
         except (OSError, ValueError) as err:
-            self.feedback.set_label(str(err))
+            self.feedback.set_label(self.localized_error(err))
             self.presets_popup.popdown()
             return
         self.build_presets()
@@ -464,10 +557,10 @@ class Studio(Adw.ApplicationWindow):
         self.level.set_value(p.level)
         self.speed.set_value(p.period)
         self.compact.set_selected(self.modes.index(p.mode))
-        self.title_text.set_label(MODES[p.mode][0])
-        self.desc.set_label(MODES[p.mode][1])
+        self.title_text.set_label(self.tr(MODES[p.mode][0]))
+        self.desc.set_label(self.tr(MODES[p.mode][1], seconds=IDLE_SECONDS))
         self.preview_heading.set_label(
-            "Демонстрация затемнения" if p.mode == "idle" else "Предпросмотр"
+            self.tr("Демонстрация затемнения") if p.mode == "idle" else self.tr("Предпросмотр")
         )
         for mode, btn in self.buttons.items():
             self.checks[mode].set_opacity(1 if mode == p.mode else 0)
@@ -494,10 +587,10 @@ class Studio(Adw.ApplicationWindow):
             else 0
         )
         self.colors_row.set_visible(count > 0)
-        self.color_title.set_label("Цвет" if count == 1 else "Палитра")
+        self.color_title.set_label(self.tr("Цвет") if count == 1 else self.tr("Палитра"))
         for i, button in enumerate(self.choosers):
             button.set_visible(i < count)
-            button.set_tooltip_text(f"Цвет {i + 1}")
+            button.set_tooltip_text(self.tr("Цвет {index}", index=i + 1))
             color = Gdk.RGBA()
             color.parse((p.zones if p.mode in ("solid", "idle") else p.colors)[i])
             button.set_rgba(color)
@@ -506,14 +599,14 @@ class Studio(Adw.ApplicationWindow):
 
     def reflect(self):
         self.feedback.set_label(
-            "Изменения в предпросмотре"
+            self.tr("Изменения в предпросмотре")
             if self.profile != self.saved
-            else "Профиль сохранён · восстановится при входе"
+            else self.tr("Профиль сохранён · восстановится при входе")
             if CONFIG.exists()
-            else "Выбери эффект для клавиатуры"
+            else self.tr("Выбери эффект для клавиатуры")
         )
         if not self.leds:
-            self.feedback.set_label("Драйвер подсветки недоступен")
+            self.feedback.set_label(self.tr("Драйвер подсветки недоступен"))
         self.apply.set_sensitive(
             bool(self.leds)
             and not self.applying
@@ -601,17 +694,21 @@ class Studio(Adw.ApplicationWindow):
         app.hold()
         self.applying = True
         self.apply.set_sensitive(False)
-        self.apply.set_label("Применяем…")
+        self.language_menu.set_sensitive(False)
+        self.apply.set_label(self.tr("Применяем…"))
 
         def finished(error):
             self.applying = False
-            self.apply.set_label("Применить")
+            self.language_menu.set_sensitive(True)
+            self.apply.set_label(self.tr("Применить"))
             if error is None:
                 self.saved = profile
             if self.get_application():
                 self.reflect()
                 if error is not None:
-                    self.feedback.set_label(f"Не удалось применить · {error}")
+                    self.feedback.set_label(
+                        self.tr("Не удалось применить · {error}", error=self.localized_error(error))
+                    )
             app.release()
             return GLib.SOURCE_REMOVE
 

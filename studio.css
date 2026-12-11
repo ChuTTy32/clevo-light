@@ -12,6 +12,7 @@
   --halo: #414b56;
   --stage: #15181b;
   color: var(--text);
+  font-family: "Noto Sans", "Droid Sans Fallback", sans-serif;
   background: var(--bg);
 }
 .studio-window.theme-ocean {
@@ -100,7 +101,7 @@
   box-shadow: 0 0 6px alpha(var(--accent), .72);
 }
 .effect-icon { opacity: .92; }
-.hero-title { font-size: 35px; letter-spacing: -1.2px; font-weight: 760; }
+.hero-title { font-size: 34px; letter-spacing: -.8px; font-weight: 750; }
 .body { color: var(--muted); font-size: 14px; }
 .stage {
   border: 1px solid var(--edge);

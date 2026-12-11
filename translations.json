@@ -1,0 +1,602 @@
+{
+  "Язык интерфейса": {
+    "en": "Interface language",
+    "es": "Idioma de la interfaz",
+    "fr": "Langue de l’interface",
+    "de": "Oberflächensprache",
+    "pt": "Idioma da interface",
+    "zh": "界面语言"
+  },
+  "Не удалось сохранить язык · {error}": {
+    "en": "Could not save language · {error}",
+    "es": "No se pudo guardar el idioma · {error}",
+    "fr": "Impossible d’enregistrer la langue · {error}",
+    "de": "Sprache konnte nicht gespeichert werden · {error}",
+    "pt": "Não foi possível salvar o idioma · {error}",
+    "zh": "无法保存语言设置 · {error}"
+  },
+  "Графит": {
+    "en": "Graphite",
+    "es": "Grafito",
+    "fr": "Graphite",
+    "de": "Graphit",
+    "pt": "Grafite",
+    "zh": "石墨灰"
+  },
+  "Океан": {
+    "en": "Ocean",
+    "es": "Océano",
+    "fr": "Océan",
+    "de": "Ozean",
+    "pt": "Oceano",
+    "zh": "海洋"
+  },
+  "Светлая": {
+    "en": "Light",
+    "es": "Clara",
+    "fr": "Clair",
+    "de": "Hell",
+    "pt": "Clara",
+    "zh": "浅色"
+  },
+  "Клавиатура": {
+    "en": "Keyboard",
+    "es": "Teclado",
+    "fr": "Clavier",
+    "de": "Tastatur",
+    "pt": "Teclado",
+    "zh": "键盘"
+  },
+  "белый свет": {
+    "en": "white light",
+    "es": "luz blanca",
+    "fr": "lumière blanche",
+    "de": "weißes Licht",
+    "pt": "luz branca",
+    "zh": "白色灯光"
+  },
+  "Клавиатура недоступна": {
+    "en": "Keyboard unavailable",
+    "es": "Teclado no disponible",
+    "fr": "Clavier indisponible",
+    "de": "Tastatur nicht verfügbar",
+    "pt": "Teclado indisponível",
+    "zh": "键盘不可用"
+  },
+  "Мои пресеты": {
+    "en": "My presets",
+    "es": "Mis preajustes",
+    "fr": "Mes préréglages",
+    "de": "Meine Vorlagen",
+    "pt": "Minhas predefinições",
+    "zh": "我的预设"
+  },
+  "Сохранённые наборы настроек": {
+    "en": "Saved lighting presets",
+    "es": "Preajustes de iluminación guardados",
+    "fr": "Préréglages d’éclairage enregistrés",
+    "de": "Gespeicherte Lichtvorlagen",
+    "pt": "Predefinições de iluminação salvas",
+    "zh": "已保存的灯光预设"
+  },
+  "Тема оформления": {
+    "en": "Appearance theme",
+    "es": "Tema visual",
+    "fr": "Thème de l’interface",
+    "de": "Farbschema",
+    "pt": "Tema visual",
+    "zh": "界面主题"
+  },
+  "Эффекты": {
+    "en": "Effects",
+    "es": "Efectos",
+    "fr": "Effets",
+    "de": "Effekte",
+    "pt": "Efeitos",
+    "zh": "灯光效果"
+  },
+  "Предпросмотр": {
+    "en": "Preview",
+    "es": "Vista previa",
+    "fr": "Aperçu",
+    "de": "Vorschau",
+    "pt": "Prévia",
+    "zh": "预览"
+  },
+  "Одна зона": {
+    "en": "One zone",
+    "es": "Una zona",
+    "fr": "Une zone",
+    "de": "Eine Zone",
+    "pt": "Uma zona",
+    "zh": "单区"
+  },
+  "Зон: {count}": {
+    "en": "Zones: {count}",
+    "es": "Zonas: {count}",
+    "fr": "Zones : {count}",
+    "de": "Zonen: {count}",
+    "pt": "Zonas: {count}",
+    "zh": "{count} 个区域"
+  },
+  "Параметры": {
+    "en": "Settings",
+    "es": "Ajustes",
+    "fr": "Réglages",
+    "de": "Einstellungen",
+    "pt": "Configurações",
+    "zh": "设置"
+  },
+  "Яркость": {
+    "en": "Brightness",
+    "es": "Brillo",
+    "fr": "Luminosité",
+    "de": "Helligkeit",
+    "pt": "Brilho",
+    "zh": "亮度"
+  },
+  "Длительность цикла": {
+    "en": "Cycle duration",
+    "es": "Duración del ciclo",
+    "fr": "Durée du cycle",
+    "de": "Zyklusdauer",
+    "pt": "Duração do ciclo",
+    "zh": "循环时长"
+  },
+  " с": {
+    "en": " s",
+    "es": " s",
+    "fr": " s",
+    "de": " s",
+    "pt": " s",
+    "zh": " 秒"
+  },
+  "Цвет": {
+    "en": "Color",
+    "es": "Color",
+    "fr": "Couleur",
+    "de": "Farbe",
+    "pt": "Cor",
+    "zh": "颜色"
+  },
+  "Палитра": {
+    "en": "Palette",
+    "es": "Paleta",
+    "fr": "Palette",
+    "de": "Farbpalette",
+    "pt": "Paleta",
+    "zh": "调色板"
+  },
+  "Цвет {index}": {
+    "en": "Color {index}",
+    "es": "Color {index}",
+    "fr": "Couleur {index}",
+    "de": "Farbe {index}",
+    "pt": "Cor {index}",
+    "zh": "颜色 {index}"
+  },
+  "Чтобы снова включить подсветку, выбери любой цветовой эффект.": {
+    "en": "Choose a lighting effect to turn the backlight on again.",
+    "es": "Elige un efecto para volver a encender la iluminación.",
+    "fr": "Choisissez un effet pour rallumer le clavier.",
+    "de": "Wähle einen Lichteffekt, um die Beleuchtung wieder einzuschalten.",
+    "pt": "Escolha um efeito para ligar a iluminação novamente.",
+    "zh": "选择任一灯光效果，即可重新开启背光。"
+  },
+  "Применить": {
+    "en": "Apply",
+    "es": "Aplicar",
+    "fr": "Appliquer",
+    "de": "Anwenden",
+    "pt": "Aplicar",
+    "zh": "应用"
+  },
+  "Применяем…": {
+    "en": "Applying…",
+    "es": "Aplicando…",
+    "fr": "Application…",
+    "de": "Wird angewendet…",
+    "pt": "Aplicando…",
+    "zh": "正在应用…"
+  },
+  "Применить и сохранить для следующего входа": {
+    "en": "Apply and restore at the next sign-in",
+    "es": "Aplicar y restaurar al volver a iniciar sesión",
+    "fr": "Appliquer et restaurer à la prochaine connexion",
+    "de": "Anwenden und bei der nächsten Anmeldung wiederherstellen",
+    "pt": "Aplicar e restaurar no próximo login",
+    "zh": "应用并在下次登录时恢复"
+  },
+  "Не удалось сохранить тему · {error}": {
+    "en": "Could not save theme · {error}",
+    "es": "No se pudo guardar el tema · {error}",
+    "fr": "Impossible d’enregistrer le thème · {error}",
+    "de": "Farbschema konnte nicht gespeichert werden · {error}",
+    "pt": "Não foi possível salvar o tema · {error}",
+    "zh": "无法保存主题 · {error}"
+  },
+  "Свернуть панель": {
+    "en": "Collapse sidebar",
+    "es": "Contraer panel lateral",
+    "fr": "Réduire le panneau latéral",
+    "de": "Seitenleiste einklappen",
+    "pt": "Recolher barra lateral",
+    "zh": "收起侧栏"
+  },
+  "Развернуть панель": {
+    "en": "Expand sidebar",
+    "es": "Expandir panel lateral",
+    "fr": "Développer le panneau latéral",
+    "de": "Seitenleiste ausklappen",
+    "pt": "Expandir barra lateral",
+    "zh": "展开侧栏"
+  },
+  "Удалить «{name}»": {
+    "en": "Delete “{name}”",
+    "es": "Eliminar «{name}»",
+    "fr": "Supprimer « {name} »",
+    "de": "„{name}“ löschen",
+    "pt": "Excluir “{name}”",
+    "zh": "删除“{name}”"
+  },
+  "Название пресета": {
+    "en": "Preset name",
+    "es": "Nombre del preajuste",
+    "fr": "Nom du préréglage",
+    "de": "Name der Vorlage",
+    "pt": "Nome da predefinição",
+    "zh": "预设名称"
+  },
+  "Сохранить текущие настройки": {
+    "en": "Save current settings",
+    "es": "Guardar ajustes actuales",
+    "fr": "Enregistrer les réglages actuels",
+    "de": "Aktuelle Einstellungen speichern",
+    "pt": "Salvar configurações atuais",
+    "zh": "保存当前设置"
+  },
+  "Обновить пресет": {
+    "en": "Update preset",
+    "es": "Actualizar preajuste",
+    "fr": "Mettre à jour le préréglage",
+    "de": "Vorlage aktualisieren",
+    "pt": "Atualizar predefinição",
+    "zh": "更新预设"
+  },
+  "Демонстрация затемнения": {
+    "en": "Dimming demo",
+    "es": "Demostración de atenuación",
+    "fr": "Démo de l’atténuation",
+    "de": "Vorschau der Dimmung",
+    "pt": "Demonstração de redução de brilho",
+    "zh": "调暗演示"
+  },
+  "Изменения в предпросмотре": {
+    "en": "Changes shown in preview",
+    "es": "Cambios en la vista previa",
+    "fr": "Modifications dans l’aperçu",
+    "de": "Änderungen in der Vorschau",
+    "pt": "Alterações na prévia",
+    "zh": "预览中的更改"
+  },
+  "Профиль сохранён · восстановится при входе": {
+    "en": "Profile saved · restored at sign-in",
+    "es": "Perfil guardado · se restaura al iniciar sesión",
+    "fr": "Profil enregistré · restauré à la connexion",
+    "de": "Profil gespeichert · wird bei Anmeldung wiederhergestellt",
+    "pt": "Perfil salvo · será restaurado no login",
+    "zh": "配置已保存 · 登录时自动恢复"
+  },
+  "Выбери эффект для клавиатуры": {
+    "en": "Choose a keyboard lighting effect",
+    "es": "Elige un efecto de iluminación",
+    "fr": "Choisissez un effet pour le clavier",
+    "de": "Wähle einen Lichteffekt für die Tastatur",
+    "pt": "Escolha um efeito para o teclado",
+    "zh": "选择键盘灯光效果"
+  },
+  "Драйвер подсветки недоступен": {
+    "en": "Backlight driver unavailable",
+    "es": "Controlador de iluminación no disponible",
+    "fr": "Pilote du rétroéclairage indisponible",
+    "de": "Treiber für Tastaturbeleuchtung nicht verfügbar",
+    "pt": "Driver de iluminação indisponível",
+    "zh": "背光驱动不可用"
+  },
+  "Не удалось применить · {error}": {
+    "en": "Could not apply · {error}",
+    "es": "No se pudo aplicar · {error}",
+    "fr": "Impossible d’appliquer · {error}",
+    "de": "Anwenden fehlgeschlagen · {error}",
+    "pt": "Não foi possível aplicar · {error}",
+    "zh": "无法应用 · {error}"
+  },
+  "Полярная": {
+    "en": "Polar",
+    "es": "Polar",
+    "fr": "Polaire",
+    "de": "Polar",
+    "pt": "Polar",
+    "zh": "极光"
+  },
+  "Закат": {
+    "en": "Sunset",
+    "es": "Atardecer",
+    "fr": "Coucher de soleil",
+    "de": "Sonnenuntergang",
+    "pt": "Pôr do sol",
+    "zh": "日落"
+  },
+  "Лёд": {
+    "en": "Ice",
+    "es": "Hielo",
+    "fr": "Glace",
+    "de": "Eis",
+    "pt": "Gelo",
+    "zh": "冰蓝"
+  },
+  "Янтарь": {
+    "en": "Amber",
+    "es": "Ámbar",
+    "fr": "Ambre",
+    "de": "Bernstein",
+    "pt": "Âmbar",
+    "zh": "琥珀"
+  },
+  "Спектр": {
+    "en": "Spectrum",
+    "es": "Espectro",
+    "fr": "Spectre",
+    "de": "Spektrum",
+    "pt": "Espectro",
+    "zh": "光谱"
+  },
+  "Плавный круг по всем цветам RGB.": {
+    "en": "Smoothly cycles through every hue.",
+    "es": "Recorre suavemente todos los tonos.",
+    "fr": "Parcourt en douceur toutes les teintes.",
+    "de": "Durchläuft sanft alle Farbtöne.",
+    "pt": "Percorre suavemente todas as cores.",
+    "zh": "平滑循环所有 RGB 色相。"
+  },
+  "Дыхание": {
+    "en": "Breathing",
+    "es": "Respiración",
+    "fr": "Respiration",
+    "de": "Atmen",
+    "pt": "Respiração",
+    "zh": "呼吸"
+  },
+  "Один цвет медленно гаснет и разгорается.": {
+    "en": "One color slowly fades and brightens.",
+    "es": "Un color se atenúa y vuelve a brillar lentamente.",
+    "fr": "Une couleur s’atténue puis s’intensifie lentement.",
+    "de": "Eine Farbe wird langsam dunkler und wieder heller.",
+    "pt": "Uma cor escurece e volta a brilhar lentamente.",
+    "zh": "单色灯光缓慢变暗，再逐渐亮起。"
+  },
+  "Градиент": {
+    "en": "Gradient",
+    "es": "Degradado",
+    "fr": "Dégradé",
+    "de": "Farbverlauf",
+    "pt": "Gradiente",
+    "zh": "渐变"
+  },
+  "Три выбранных цвета перетекают друг в друга.": {
+    "en": "Three chosen colors flow into one another.",
+    "es": "Tres colores elegidos se funden entre sí.",
+    "fr": "Trois couleurs choisies se fondent les unes dans les autres.",
+    "de": "Drei ausgewählte Farben gehen ineinander über.",
+    "pt": "Três cores escolhidas se misturam suavemente.",
+    "zh": "三种自选颜色平滑过渡。"
+  },
+  "Прилив": {
+    "en": "Tide",
+    "es": "Marea",
+    "fr": "Marée",
+    "de": "Gezeiten",
+    "pt": "Maré",
+    "zh": "潮汐"
+  },
+  "Два оттенка чередуются с мягким спадом яркости.": {
+    "en": "Two shades alternate as the light softly dims.",
+    "es": "Dos tonos se alternan con una atenuación suave.",
+    "fr": "Deux teintes alternent avec une légère baisse de luminosité.",
+    "de": "Zwei Farbtöne wechseln sich ab und werden dabei sanft gedimmt.",
+    "pt": "Dois tons se alternam com uma redução suave de brilho.",
+    "zh": "两种色调交替，亮度柔和起伏。"
+  },
+  "Сияние": {
+    "en": "Radiance",
+    "es": "Resplandor",
+    "fr": "Éclat",
+    "de": "Schimmer",
+    "pt": "Cintilação",
+    "zh": "流光"
+  },
+  "Цвета палитры движутся в разном ритме с лёгкой пульсацией.": {
+    "en": "Palette colors flow at varying speeds with a gentle pulse.",
+    "es": "Los colores de la paleta fluyen a distintas velocidades con una pulsación suave.",
+    "fr": "Les couleurs de la palette défilent à des rythmes variés et pulsent doucement.",
+    "de": "Die Farben wechseln in unterschiedlichem Tempo und pulsieren sanft.",
+    "pt": "As cores da paleta fluem em ritmos variados com uma pulsação suave.",
+    "zh": "调色板中的颜色以不同节奏流转，伴随轻柔脉动。"
+  },
+  "Угли": {
+    "en": "Embers",
+    "es": "Brasas",
+    "fr": "Braises",
+    "de": "Glut",
+    "pt": "Brasas",
+    "zh": "余烬"
+  },
+  "Тёплые оттенки медленно мерцают, как угли в камине.": {
+    "en": "Warm hues flicker slowly like glowing embers.",
+    "es": "Los tonos cálidos parpadean lentamente como brasas.",
+    "fr": "Des teintes chaudes vacillent lentement comme des braises.",
+    "de": "Warme Farbtöne flackern sanft wie glühende Kohlen.",
+    "pt": "Tons quentes oscilam lentamente como brasas.",
+    "zh": "暖色调像炉火的余烬一样缓慢闪动。"
+  },
+  "Лунный свет": {
+    "en": "Moonlight",
+    "es": "Luz de luna",
+    "fr": "Clair de lune",
+    "de": "Mondlicht",
+    "pt": "Luar",
+    "zh": "月光"
+  },
+  "Три холодных оттенка проходят через глубокое затемнение.": {
+    "en": "Three cool shades cycle through a deep fade.",
+    "es": "Tres tonos fríos se suceden con una atenuación profunda.",
+    "fr": "Trois teintes froides alternent en s’assombrissant fortement.",
+    "de": "Drei kühle Farbtöne wechseln mit einer deutlichen Abdunklung.",
+    "pt": "Três tons frios se alternam com uma redução acentuada de brilho.",
+    "zh": "三种冷色调轮换，灯光逐渐降至很暗。"
+  },
+  "Цветовой пульс": {
+    "en": "Color pulse",
+    "es": "Pulso de color",
+    "fr": "Pulsation colorée",
+    "de": "Farbpuls",
+    "pt": "Pulso de cor",
+    "zh": "色彩脉冲"
+  },
+  "Три цвета по очереди разгораются и мягко затихают.": {
+    "en": "Three colors take turns brightening and softly fading.",
+    "es": "Tres colores se iluminan y atenúan suavemente por turnos.",
+    "fr": "Trois couleurs s’illuminent puis s’atténuent tour à tour.",
+    "de": "Drei Farben leuchten nacheinander auf und klingen sanft ab.",
+    "pt": "Três cores se alternam, acendendo e diminuindo suavemente.",
+    "zh": "三种颜色依次亮起，再柔和淡出。"
+  },
+  "Акварель": {
+    "en": "Watercolor",
+    "es": "Acuarela",
+    "fr": "Aquarelle",
+    "de": "Aquarell",
+    "pt": "Aquarela",
+    "zh": "水彩"
+  },
+  "Три оттенка растворяются друг в друге в пастельных тонах.": {
+    "en": "Three shades melt into one another in pastel tones.",
+    "es": "Tres tonos pastel se funden entre sí.",
+    "fr": "Trois teintes pastel se fondent les unes dans les autres.",
+    "de": "Drei Pastelltöne gehen sanft ineinander über.",
+    "pt": "Três tons pastel se misturam suavemente.",
+    "zh": "三种柔和的粉彩色调相互交融。"
+  },
+  "Звёздный свет": {
+    "en": "Starlight",
+    "es": "Luz estelar",
+    "fr": "Lueur d’étoiles",
+    "de": "Sternenlicht",
+    "pt": "Luz das estrelas",
+    "zh": "星光"
+  },
+  "На глубоком фоне появляются короткие мягкие проблески.": {
+    "en": "Short, soft glimmers appear against a dim background.",
+    "es": "Aparecen destellos breves y suaves sobre un fondo oscuro.",
+    "fr": "De brefs éclats doux apparaissent sur un fond sombre.",
+    "de": "Vor dunklem Hintergrund erscheinen kurze, sanfte Lichtschimmer.",
+    "pt": "Breves lampejos suaves aparecem sobre um fundo escuro.",
+    "zh": "昏暗背景中浮现短促、柔和的微光。"
+  },
+  "Автозатемнение": {
+    "en": "Auto dim",
+    "es": "Atenuación auto.",
+    "fr": "Atténuation auto",
+    "de": "Automatisch dimmen",
+    "pt": "Atenuação auto.",
+    "zh": "自动调暗"
+  },
+  "Через {seconds} секунд простоя свет плавно тускнеет и возвращается при активности.": {
+    "en": "After {seconds} seconds of inactivity, the light fades and returns when you resume.",
+    "es": "Tras {seconds} segundos de inactividad, la luz se atenúa y vuelve al retomar la actividad.",
+    "fr": "Après {seconds} secondes d’inactivité, la lumière baisse doucement et revient à la reprise.",
+    "de": "Nach {seconds} Sekunden ohne Eingabe wird das Licht sanft gedimmt und bei Aktivität wieder heller.",
+    "pt": "Após {seconds} segundos de inatividade, a luz diminui suavemente e volta quando você retoma a atividade.",
+    "zh": "闲置 {seconds} 秒后灯光逐渐调暗，恢复操作时重新亮起。"
+  },
+  "Постоянный": {
+    "en": "Static",
+    "es": "Estático",
+    "fr": "Fixe",
+    "de": "Statisch",
+    "pt": "Estático",
+    "zh": "常亮"
+  },
+  "Ровный свет выбранного оттенка.": {
+    "en": "Steady light in the chosen shade.",
+    "es": "Luz constante del tono elegido.",
+    "fr": "Lumière constante dans la teinte choisie.",
+    "de": "Gleichmäßiges Licht im ausgewählten Farbton.",
+    "pt": "Luz constante no tom escolhido.",
+    "zh": "以选定的颜色持续点亮。"
+  },
+  "Выключено": {
+    "en": "Off",
+    "es": "Apagado",
+    "fr": "Éteint",
+    "de": "Aus",
+    "pt": "Desligado",
+    "zh": "关闭"
+  },
+  "Подсветка клавиатуры погашена.": {
+    "en": "The keyboard backlight is off.",
+    "es": "La iluminación del teclado está apagada.",
+    "fr": "Le rétroéclairage du clavier est éteint.",
+    "de": "Die Tastaturbeleuchtung ist ausgeschaltet.",
+    "pt": "A iluminação do teclado está desligada.",
+    "zh": "键盘背光已关闭。"
+  },
+  "Файл пресетов повреждён · {file}": {
+    "en": "The preset file is damaged · {file}",
+    "es": "El archivo de preajustes está dañado · {file}",
+    "fr": "Le fichier de préréglages est endommagé · {file}",
+    "de": "Die Vorlagendatei ist beschädigt · {file}",
+    "pt": "O arquivo de predefinições está corrompido · {file}",
+    "zh": "预设文件已损坏 · {file}"
+  },
+  "Введи название длиной до 40 символов.": {
+    "en": "Enter a name of up to 40 characters.",
+    "es": "Introduce un nombre de hasta 40 caracteres.",
+    "fr": "Saisissez un nom de 40 caractères maximum.",
+    "de": "Gib einen Namen mit höchstens 40 Zeichen ein.",
+    "pt": "Digite um nome de até 40 caracteres.",
+    "zh": "请输入不超过 40 个字符的名称。"
+  },
+  "Драйвер ещё не предоставил устройство подсветки.": {
+    "en": "The driver has not exposed a backlight device yet.",
+    "es": "El controlador aún no ha detectado la iluminación.",
+    "fr": "Le pilote n’a pas encore détecté le rétroéclairage.",
+    "de": "Der Treiber hat noch kein Beleuchtungsgerät bereitgestellt.",
+    "pt": "O driver ainda não encontrou a iluminação.",
+    "zh": "驱动尚未提供背光设备。"
+  },
+  "Драйвер вернул неизвестные каналы RGB.": {
+    "en": "The driver returned unknown RGB channels.",
+    "es": "El controlador devolvió canales RGB desconocidos.",
+    "fr": "Le pilote a renvoyé des canaux RGB inconnus.",
+    "de": "Der Treiber meldet unbekannte RGB-Kanäle.",
+    "pt": "O driver retornou canais RGB desconhecidos.",
+    "zh": "驱动返回了未知的 RGB 通道。"
+  },
+  "Нет доступа к подсветке клавиатуры.": {
+    "en": "Cannot access the keyboard backlight.",
+    "es": "No se puede acceder a la iluminación del teclado.",
+    "fr": "Impossible d’accéder au rétroéclairage du clavier.",
+    "de": "Kein Zugriff auf die Tastaturbeleuchtung.",
+    "pt": "Não foi possível acessar a iluminação do teclado.",
+    "zh": "无权访问键盘背光。"
+  },
+  "Панель подсветки клавиатуры": {
+    "en": "Keyboard backlight controls",
+    "es": "Controles de iluminación del teclado",
+    "fr": "Réglages du rétroéclairage du clavier",
+    "de": "Einstellungen für die Tastaturbeleuchtung",
+    "pt": "Controles de iluminação do teclado",
+    "zh": "键盘背光控制"
+  }
+}

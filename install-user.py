@@ -4,6 +4,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from i18n import LANGUAGES, translate
+
 home = Path.home()
 data = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share"))
 config = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
@@ -13,16 +15,27 @@ autostart = config / "autostart/io.github.local.ClevoLight.desktop"
 for directory in (app_dir, menu.parent, autostart.parent):
     directory.mkdir(parents=True, exist_ok=True)
 target = app_dir / "clevo-light.py"
-for name in ("clevo-light.py", "light_art.py", "light_engine.py", "studio.py", "studio.css"):
+for name in (
+    "clevo-light.py",
+    "i18n.py",
+    "translations.json",
+    "light_art.py",
+    "light_engine.py",
+    "studio.py",
+    "studio.css",
+):
     shutil.copyfile(Path(__file__).with_name(name), app_dir / name)
 escape = str(target)
 for char in '\\"$`':
     escape = escape.replace(char, "\\" + char) if char != "\\" else escape.replace(char, "\\\\")
 escape = escape.replace("%", "%%").replace("\\", "\\\\")
 exec_line = f'/usr/bin/python3 "{escape}"'
+comments = "".join(
+    f"Comment[{code}]={translate(code, 'Панель подсветки клавиатуры')}\n" for code in LANGUAGES
+)
 menu.write_text(
     "[Desktop Entry]\nType=Application\nName=Clevo Light\n"
-    "Comment=Панель подсветки клавиатуры\nIcon=input-keyboard\n"
+    f"Comment=Keyboard backlight controls\n{comments}Icon=input-keyboard\n"
     f"Exec={exec_line}\nTerminal=false\nCategories=Settings;HardwareSettings;\n"
 )
 autostart.write_text(
