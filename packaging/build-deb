@@ -18,7 +18,12 @@ for dir in driver driver/tuxedo_compatibility_check; do
     find "$dir" -maxdepth 1 -type f \( -name '*.c' -o -name '*.h' -o -name Kbuild \) ! -name '*.mod.c'         -exec install -m 0644 -t "$pkg/usr/share/clevo-light/$dir" -- {} +
 done
 install -m 0644 driver/{dkms.conf,COPYING,LICENSE,UPSTREAM.txt} "$pkg/usr/share/clevo-light/driver/"
-install -m 0644 packaging/copyright "$pkg/usr/share/doc/clevo-light/copyright"
+{
+    cat packaging/copyright
+    printf '\n'
+    cat LICENSE
+} > "$pkg/usr/share/doc/clevo-light/copyright"
+chmod 0644 "$pkg/usr/share/doc/clevo-light/copyright"
 install -m 0644 driver/COPYING "$pkg/usr/share/doc/clevo-light/COPYING.driver"
 install -m 0644 README.md "$pkg/usr/share/doc/clevo-light/"
 install -m 0755 packaging/clevo-light "$pkg/usr/bin/"

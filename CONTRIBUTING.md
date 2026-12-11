@@ -44,3 +44,7 @@ Keep formatting placeholders such as `{seconds}` intact when editing translation
 ## Submit a pull request
 
 Link the related issue when there is one. Explain the problem, what you changed, and how you verified it. Include a screenshot for a visual change and the hardware or test environment for an installation or driver change. A short reproduction and a targeted test make a bug fix easier to review.
+
+## Licensing your contribution
+
+Contributions to the application, documentation, translations, tests, and packaging are accepted under the project’s [MIT License](LICENSE). Changes to the bundled driver follow the [driver’s own license](driver/LICENSE). Preserve existing attribution and submit only material you have the right to contribute.

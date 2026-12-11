@@ -62,4 +62,8 @@ The standalone installer’s driver can be removed with `sudo bash ./setup-keybo
 - [Browse good first issues](https://github.com/ChuTTy32/clevo-light/labels/good%20first%20issue).
 - [Read the contribution guide](CONTRIBUTING.md) and [see the roadmap](ROADMAP.md).
 
-The bundled kernel driver is based on TUXEDO Computers’ driver. See [upstream provenance](driver/UPSTREAM.txt) and [driver licensing](driver/LICENSE). Clevo Light was developed with Codex assistance and tested on a LYAMBDA LLT173M.
+## License
+
+The Clevo Light application, its original assets, tests, documentation, and packaging scripts are released under the [MIT License](LICENSE). The TUXEDO-derived kernel driver under `driver/` is distributed under its [own license and copyright notice](driver/LICENSE). See [driver provenance](driver/UPSTREAM.txt) and the [full GPL text](driver/COPYING).
+
+Clevo Light was developed with Codex assistance and tested on a LYAMBDA LLT173M.
