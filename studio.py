@@ -1,4 +1,5 @@
 import subprocess
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -53,7 +54,7 @@ def picture(paintable, width, height):
 class Studio(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(
-            application=app, title="Clevo Light", default_width=940, default_height=688
+            application=app, title="Clevo Light", default_width=974, default_height=720
         )
         self.set_size_request(350, 360)
         self.leds = devices()
@@ -71,6 +72,7 @@ class Studio(Adw.ApplicationWindow):
         self.fade_from = None
         self.fade_at = 0
         self.loading = False
+        self.applying = False
 
         view = Adw.ToolbarView()
         self.set_content(view)
@@ -83,7 +85,8 @@ class Studio(Adw.ApplicationWindow):
         status = "Клавиатура  ·  " + (f"RGB × {self.zones}" if self.rgb else "белый свет")
         self.status = label(status if self.leds else "Клавиатура недоступна", "device")
         bar.pack_end(self.status)
-        library = Gtk.MenuButton(label="Мои пресеты")
+        library = Gtk.MenuButton(label="Мои пресеты", tooltip_text="Сохранённые наборы настроек")
+        library.add_css_class("flat")
         self.presets_popup = Gtk.Popover()
         library.set_popover(self.presets_popup)
         self.presets_popup.connect("show", lambda *_: self.build_presets())
@@ -92,27 +95,36 @@ class Studio(Adw.ApplicationWindow):
 
         split = box()
         view.set_content(split)
-        self.side = box(True, 5, width_request=202)
+        self.side = box(True, 7, width_request=217, hexpand=False)
         self.side.add_css_class("library")
-        title = label("ЭФФЕКТЫ", "caption")
+        title = label("Эффекты", "caption")
         title.add_css_class("library-title")
         self.side.append(title)
+        rail = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.side.append(rail)
+        entries = box(True, 3)
+        rail.set_child(entries)
         split.append(self.side)
         self.buttons = {}
+        self.checks = {}
         for mode in self.modes:
             tile = Gtk.Button()
             tile.add_css_class("effect")
             content = box(spacing=10)
-            content.append(picture(artwork(mode, 58, 38), 58, 38))
-            content.append(label(MODES[mode][0], "effect-name"))
+            content.append(picture(artwork(mode, 48, 30), 48, 30))
+            content.append(label(MODES[mode][0], "effect-name", hexpand=True))
+            check = Gtk.Image.new_from_icon_name("object-select-symbolic")
+            check.add_css_class("selection-mark")
+            content.append(check)
+            self.checks[mode] = check
             tile.set_child(content)
             tile.connect("clicked", lambda _, m=mode: self.select(m))
-            self.side.append(tile)
+            entries.append(tile)
             self.buttons[mode] = tile
 
         scroll = Gtk.ScrolledWindow(hexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         split.append(scroll)
-        main = box(True, 12, margin_top=19, margin_bottom=18, margin_start=23, margin_end=23)
+        main = box(True, 16, margin_top=24, margin_bottom=20, margin_start=26, margin_end=26)
         scroll.add_css_class("workspace")
         scroll.set_child(main)
         self.compact = Gtk.DropDown.new_from_strings([MODES[m][0] for m in self.modes])
@@ -125,7 +137,6 @@ class Studio(Adw.ApplicationWindow):
         narrow.add_setter(self.side, "visible", False)
         narrow.add_setter(self.compact, "visible", True)
         narrow.add_setter(self.status, "visible", False)
-        self.add_breakpoint(narrow)
         heading = box(True, 1)
         self.title_text = label("", "hero-title")
         self.desc = label("", "body", wrap=True)
@@ -136,12 +147,20 @@ class Studio(Adw.ApplicationWindow):
         stage.add_css_class("stage")
         stage.set_overflow(Gtk.Overflow.HIDDEN)
         self.preview = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.COVER)
-        aspect = Gtk.AspectFrame(ratio=self.keyboard.W / self.keyboard.H, obey_child=False)
+        aspect = Gtk.AspectFrame(
+            ratio=self.keyboard.W / self.keyboard.H, obey_child=False, height_request=204
+        )
+        narrow.add_setter(aspect, "height-request", 115)
+        self.add_breakpoint(narrow)
         aspect.set_child(self.preview)
         stage.append(aspect)
-        stage.append(label("ПРЕДПРОСМОТР  /  ВСТРОЕННАЯ КЛАВИАТУРА", "stage-label"))
+        preview_info = box(spacing=8)
+        preview_info.add_css_class("stage-label")
+        preview_info.append(label("Предпросмотр", "preview-heading", hexpand=True))
+        preview_info.append(label("Одна зона" if self.zones == 1 else f"Зон: {self.zones}", "hint"))
+        stage.append(preview_info)
         main.append(stage)
-        self.controls = box(True, 11)
+        self.controls = box(True, 13)
         self.controls.add_css_class("panel")
         main.append(self.controls)
         self.level_row, self.level = self.slider(
@@ -164,17 +183,30 @@ class Studio(Adw.ApplicationWindow):
             self.color_head.append(chooser)
         self.presets = Gtk.FlowBox(
             selection_mode=Gtk.SelectionMode.NONE,
-            max_children_per_line=3,
+            max_children_per_line=4,
             min_children_per_line=1,
-            column_spacing=3,
+            column_spacing=5,
             row_spacing=2,
             halign=Gtk.Align.START,
         )
-        for name, palette in PALETTES.items():
-            b = Gtk.Button(label=name)
+        swatches = Gtk.CssProvider()
+        swatch_rules = []
+        for i, (name, palette) in enumerate(PALETTES.items()):
+            b = Gtk.Button(tooltip_text=name)
+            chip = box(spacing=5)
+            swatch = box(width_request=18, height_request=10, valign=Gtk.Align.CENTER)
+            swatch.add_css_class(f"swatch-{i}")
+            swatch_rules.append(
+                f".swatch-{i} {{ border-radius: 5px; background: linear-gradient(90deg, {', '.join(palette)}); }}"
+            )
+            chip.append(swatch)
+            chip.append(label(name))
+            b.set_child(chip)
             b.add_css_class("palettebtn")
             b.connect("clicked", lambda _, p=palette: self.palette(p))
             self.presets.insert(b, -1)
+        swatches.load_from_data("\n".join(swatch_rules).encode())
+        Gtk.StyleContext.add_provider_for_display(self.get_display(), swatches, 601)
         self.colors_row.append(self.presets)
         self.off_note = label(
             "Чтобы снова включить подсветку, выбери любой цветовой эффект.", "body", wrap=True
@@ -184,8 +216,11 @@ class Studio(Adw.ApplicationWindow):
         footer.add_css_class("footer")
         self.feedback = label("", "hint", wrap=True, hexpand=True)
         footer.append(self.feedback)
-        self.apply = Gtk.Button(label="Применить и сохранить")
-        self.apply.add_css_class("apply")
+        self.apply = Gtk.Button(
+            label="Применить", tooltip_text="Применить и сохранить для следующего входа"
+        )
+        self.apply.set_name("clevo-apply")
+        self.apply.add_css_class("suggested-action")
         self.apply.connect("clicked", self.save)
         footer.append(self.apply)
         view.add_bottom_bar(footer)
@@ -307,6 +342,7 @@ class Studio(Adw.ApplicationWindow):
         self.title_text.set_label(MODES[p.mode][0])
         self.desc.set_label(MODES[p.mode][1])
         for mode, btn in self.buttons.items():
+            self.checks[mode].set_opacity(1 if mode == p.mode else 0)
             if mode == p.mode:
                 btn.add_css_class("selected")
             else:
@@ -340,7 +376,11 @@ class Studio(Adw.ApplicationWindow):
         )
         if not self.leds:
             self.feedback.set_label("Драйвер подсветки недоступен")
-        self.apply.set_sensitive(bool(self.leds))
+        self.apply.set_sensitive(
+            bool(self.leds)
+            and not self.applying
+            and (self.profile != self.saved or not CONFIG.exists())
+        )
         motion = self.get_settings().get_property("gtk-enable-animations")
         if motion:
             self.fade_from = self.last_frame
@@ -386,13 +426,36 @@ class Studio(Adw.ApplicationWindow):
         return False
 
     def save(self, *_):
-        try:
-            commit(self.profile)
-        except (OSError, ValueError, subprocess.SubprocessError) as err:
-            self.feedback.set_label(f"Ошибка применения · {err}")
+        if self.applying:
             return
-        self.saved = self.profile
-        self.feedback.set_label("Применено · восстановится при входе")
+        profile = self.profile
+        app = self.get_application()
+        app.hold()
+        self.applying = True
+        self.apply.set_sensitive(False)
+        self.apply.set_label("Применяем…")
+
+        def finished(error):
+            self.applying = False
+            self.apply.set_label("Применить")
+            if error is None:
+                self.saved = profile
+            if self.get_application():
+                self.reflect()
+                if error is not None:
+                    self.feedback.set_label(f"Не удалось применить · {error}")
+            app.release()
+            return GLib.SOURCE_REMOVE
+
+        def apply_in_background():
+            try:
+                commit(profile)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                GLib.idle_add(finished, error)
+            else:
+                GLib.idle_add(finished, None)
+
+        threading.Thread(target=apply_in_background).start()
 
 
 def run():

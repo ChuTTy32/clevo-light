@@ -1,30 +1,42 @@
-window, headerbar { background: #17191c; color: #f1f0eb; }
-headerbar { box-shadow: inset 0 -1px #34363a; }
-.brand { font-size: 15px; font-weight: 800; }
-.device { color: #b6b9b7; font-size: 12px; }
-.library { background: #1b1d20; border-right: 1px solid #34363a; padding: 22px 12px; }
-.caption { color: #a4aaa8; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; }
+window, headerbar { color: #f1f1f5; background: #19191d; }
+headerbar { box-shadow: inset 0 -1px #34343b; }
+.brand { font-size: 15px; font-weight: 750; }
+.device { color: #c2c2cb; font-size: 12px; }
+.library { background: #202024; border-right: 1px solid #363640; padding: 18px 12px 12px; }
+.caption { color: #c2c2cb; font-size: 13px; font-weight: 700; }
 .library-title { margin-left: 9px; margin-bottom: 5px; }
-.effect { padding: 7px 8px; border-radius: 9px; background: transparent; border: 1px solid transparent; }
-.effect:hover { background: #292c30; }
-.effect.selected { background: #303532; border-color: #5a6956; }
-.effect-name { font-weight: 650; font-size: 14px; }
-.thumb { border-radius: 5px; }
-.hero-title { font-size: 35px; letter-spacing: -1.4px; font-weight: 800; }
-.body { color: #b5b9b7; font-size: 14px; }
-.stage { border: 1px solid #373b40; border-radius: 13px; background: #121419; }
-.stage-label { font-family: monospace; color: #c5cbcb; font-size: 11px; padding: 8px 13px; }
-.panel { background: #202225; border-radius: 12px; border: 1px solid #34373b; padding: 14px 18px; }
-.value { color: #cbeaac; font-family: monospace; font-weight: 700; }
+.effect {
+  padding: 7px 8px; border-radius: 9px; background: transparent;
+  border: 1px solid transparent;
+}
+.effect:hover { background: #2b2b32; }
+.effect.selected { background: #33334a; border-color: #505072; }
+.effect-name { font-weight: 650; font-size: 13px; }
+.selection-mark { color: #c4c6ff; }
+.thumb { border-radius: 6px; }
+.workspace { background: #19191d; }
+.hero-title { font-size: 36px; letter-spacing: -1.3px; font-weight: 800; }
+.body { color: #c0c0cc; font-size: 14px; }
+.stage { border: 1px solid #393944; border-radius: 14px; background: #1d1d23; }
+.stage-label { padding: 8px 14px; border-top: 1px solid #373740; background: #232329; }
+.preview-heading { color: #dfdfe8; font-size: 12px; font-weight: 650; }
+.panel { background: #232328; border-radius: 13px; border: 1px solid #383842; padding: 15px 18px; }
+.value {
+  color: #dedfff; background: #38384b; border-radius: 5px;
+  padding: 2px 6px; font-size: 12px; font-weight: 700;
+}
 .setting { font-weight: 650; }
 scale { padding: 8px 0; }
-scale trough { background: #41464a; min-height: 4px; }
-scale highlight { background: #c0e79e; }
-scale slider { background: #e6f4d8; }
-.footer { padding: 10px 18px; border-top: 1px solid #34363a; background: #1b1d20; }
-.apply { background: #c4e9a7; color: #182312; border-radius: 9px; padding: 9px 20px; font-weight: 750; }
-.apply:hover { background: #d3f6b9; }
-.hint { color: #aab0ad; font-size: 12px; }
-.palettebtn { border-radius: 6px; padding: 4px 8px; min-height: 22px; background: #303438; font-size: 12px; }
-
-.workspace { background: #17191c; }
+scale trough { background: #494954; min-height: 4px; }
+scale highlight { background: #a7aaff; }
+scale slider { background: #eeeefe; }
+.footer { padding: 9px 18px; border-top: 1px solid #373740; background: #202024; }
+button#clevo-apply:not(:disabled) { background-color: #b6baff; background-image: none; opacity: 1; color: #17172a; border-radius: 9px; padding: 8px 20px; font-weight: 750; }
+button#clevo-apply:hover { background-color: #cbceff; }
+.hint { color: #bdbdc8; font-size: 12px; }
+.palettebtn {
+  border-radius: 7px; padding: 4px 8px; min-height: 23px;
+  background: #33333d; font-size: 12px;
+}
+.palettebtn:hover { background: #42424f; }
+button#clevo-apply:disabled { opacity: 0.62; }
