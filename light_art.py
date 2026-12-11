@@ -76,6 +76,40 @@ def artwork(mode, w=126, h=78):
                 30, y + 22, 68, y - 55 if mode in ("tide", "aurora", "moon") else y + 36, 130, y - 8
             )
             c.stroke()
+    elif mode == "pulse":
+        for i, hue in enumerate((0.92, 0.68, 0.47)):
+            c.set_source_rgb(*colorsys.hsv_to_rgb(hue, 0.59, 0.97))
+            c.move_to(i * 42, 59)
+            c.curve_to(i * 42 + 14, 59, i * 42 + 9, 20, i * 42 + 21, 20)
+            c.curve_to(i * 42 + 33, 20, i * 42 + 28, 59, (i + 1) * 42, 59)
+            c.stroke()
+    elif mode == "watercolor":
+        for x, y, channels in (
+            (29, 22, (0.98, 0.42, 0.62)),
+            (99, 22, (0.44, 0.53, 0.98)),
+            (62, 70, (0.35, 0.9, 0.88)),
+        ):
+            wash = cairo.RadialGradient(x, y, 0, x, y, 69)
+            wash.add_color_stop_rgba(0, *channels, 0.98)
+            wash.add_color_stop_rgba(1, *channels, 0)
+            c.set_source(wash)
+            c.paint()
+    elif mode == "starlight":
+        for x, y, r in ((24, 25, 2), (45, 54, 3.5), (68, 32, 6), (97, 51, 2.5), (109, 16, 2)):
+            glow = cairo.RadialGradient(x, y, 0, x, y, 4 * r)
+            glow.add_color_stop_rgba(0, 0.66, 0.64, 0.98, 0.72)
+            glow.add_color_stop_rgba(1, 0.32, 0.36, 1, 0)
+            c.set_source(glow)
+            c.paint()
+            c.set_source_rgb(0.81, 0.80, 1)
+            c.arc(x, y, r * 0.34, 0, math.tau)
+            c.fill()
+    elif mode == "idle":
+        for i in range(13):
+            alpha = 1 - i / 13
+            c.set_source_rgba(0.74, 0.80, 1, alpha)
+            rounded(c, 9 + i * 8.5, 39 - 20 * alpha, 4, 40 * alpha, 1.8)
+            c.fill()
     elif mode == "solid":
         c.set_source_rgb(0.63, 0.35, 0.15)
         c.paint()

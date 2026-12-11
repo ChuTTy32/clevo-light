@@ -60,7 +60,7 @@ class Studio(Adw.ApplicationWindow):
         self.leds = devices()
         self.zones = max(1, min(3, len(self.leds)))
         self.rgb = not self.leds or (self.leds[0] / "multi_intensity").exists()
-        self.modes = list(MODES) if self.rgb else ["breath", "solid", "off"]
+        self.modes = list(MODES) if self.rgb else ["breath", "idle", "solid", "off"]
         self.profile = load()
         if self.profile.mode not in self.modes:
             self.profile = replace(self.profile, mode="solid")
@@ -104,6 +104,9 @@ class Studio(Adw.ApplicationWindow):
         self.side.append(rail)
         entries = box(True, 3)
         rail.set_child(entries)
+        self.side.append(Gtk.Separator())
+        basic = box(True, 3)
+        self.side.append(basic)
         split.append(self.side)
         self.buttons = {}
         self.checks = {}
@@ -119,7 +122,7 @@ class Studio(Adw.ApplicationWindow):
             self.checks[mode] = check
             tile.set_child(content)
             tile.connect("clicked", lambda _, m=mode: self.select(m))
-            entries.append(tile)
+            (basic if mode in ("solid", "off") else entries).append(tile)
             self.buttons[mode] = tile
 
         scroll = Gtk.ScrolledWindow(hexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -156,7 +159,8 @@ class Studio(Adw.ApplicationWindow):
         stage.append(aspect)
         preview_info = box(spacing=8)
         preview_info.add_css_class("stage-label")
-        preview_info.append(label("Предпросмотр", "preview-heading", hexpand=True))
+        self.preview_heading = label("Предпросмотр", "preview-heading", hexpand=True)
+        preview_info.append(self.preview_heading)
         preview_info.append(label("Одна зона" if self.zones == 1 else f"Зон: {self.zones}", "hint"))
         stage.append(preview_info)
         main.append(stage)
@@ -312,7 +316,10 @@ class Studio(Adw.ApplicationWindow):
         if self.loading or mode == self.profile.mode:
             return
         colors = self.profile.colors
-        if mode in ("gradient", "tide", "aurora") and len(set(colors[:2])) == 1:
+        if (
+            mode in ("gradient", "tide", "aurora", "pulse", "watercolor", "starlight")
+            and len(set(colors[:2])) == 1
+        ):
             colors = PALETTES["Полярная"]
         self.profile = replace(self.profile, mode=mode, colors=colors)
         self.start = time.monotonic()
@@ -321,7 +328,7 @@ class Studio(Adw.ApplicationWindow):
     def color_change(self, button, index):
         if self.loading:
             return
-        field = "zones" if self.profile.mode == "solid" else "colors"
+        field = "zones" if self.profile.mode in ("solid", "idle") else "colors"
         colors = list(getattr(self.profile, field))
         c = button.get_rgba()
         colors[index] = "#" + "".join(f"{round(255 * x):02x}" for x in (c.red, c.green, c.blue))
@@ -329,7 +336,7 @@ class Studio(Adw.ApplicationWindow):
         self.reflect()
 
     def palette(self, palette):
-        field = "zones" if self.profile.mode == "solid" else "colors"
+        field = "zones" if self.profile.mode in ("solid", "idle") else "colors"
         self.profile = replace(self.profile, **{field: palette})
         self.sync()
 
@@ -341,6 +348,9 @@ class Studio(Adw.ApplicationWindow):
         self.compact.set_selected(self.modes.index(p.mode))
         self.title_text.set_label(MODES[p.mode][0])
         self.desc.set_label(MODES[p.mode][1])
+        self.preview_heading.set_label(
+            "Демонстрация затемнения" if p.mode == "idle" else "Предпросмотр"
+        )
         for mode, btn in self.buttons.items():
             self.checks[mode].set_opacity(1 if mode == p.mode else 0)
             if mode == p.mode:
@@ -349,9 +359,19 @@ class Studio(Adw.ApplicationWindow):
                 btn.remove_css_class("selected")
         self.controls.set_visible(p.mode != "off")
         self.off_note.set_visible(p.mode == "off")
-        self.speed_row.set_visible(p.mode not in ("solid", "off"))
+        self.speed_row.set_visible(p.mode not in ("solid", "off", "idle"))
         count = (
-            {"solid": self.zones, "breath": 1, "gradient": 3, "tide": 2, "aurora": 3}.get(p.mode, 0)
+            {
+                "solid": self.zones,
+                "idle": self.zones,
+                "breath": 1,
+                "gradient": 3,
+                "tide": 2,
+                "aurora": 3,
+                "pulse": 3,
+                "watercolor": 3,
+                "starlight": 2,
+            }.get(p.mode, 0)
             if self.rgb
             else 0
         )
@@ -361,7 +381,7 @@ class Studio(Adw.ApplicationWindow):
             button.set_visible(i < count)
             button.set_tooltip_text(f"Цвет {i + 1}")
             color = Gdk.RGBA()
-            color.parse((p.zones if p.mode == "solid" else p.colors)[i])
+            color.parse((p.zones if p.mode in ("solid", "idle") else p.colors)[i])
             button.set_rgba(color)
         self.loading = False
         self.reflect()
