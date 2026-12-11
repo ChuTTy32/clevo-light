@@ -53,19 +53,28 @@ def artwork(mode, w=126, h=78):
             c.set_source_rgb(0.24 + 0.73 * v, 0.11 + 0.25 * v, 0.32 + 0.51 * v)
             c.arc(0, 0, 3 + i * 3.6, 0, math.tau)
             c.stroke()
-    elif mode in ("tide", "gradient"):
+    elif mode in ("tide", "gradient", "aurora", "ember", "moon"):
+        hue_start, hue_span = {
+            "tide": (0.48, 0.16),
+            "gradient": (0.77, 0.35),
+            "aurora": (0.37, 0.39),
+            "ember": (0.01, 0.12),
+            "moon": (0.56, 0.12),
+        }[mode]
         for i in range(52):
             t = i / 51
             c.set_source_rgb(
                 *colorsys.hsv_to_rgb(
-                    (0.48 + 0.16 * t) if mode == "tide" else (0.77 + 0.35 * t) % 1,
+                    (hue_start + hue_span * t) % 1,
                     0.72,
                     0.35 + 0.65 * math.sin(math.pi * t),
                 )
             )
             y = i * 1.9
             c.move_to(-3, y - 7)
-            c.curve_to(30, y + 22, 68, y - 55 if mode == "tide" else y + 36, 130, y - 8)
+            c.curve_to(
+                30, y + 22, 68, y - 55 if mode in ("tide", "aurora", "moon") else y + 36, 130, y - 8
+            )
             c.stroke()
     elif mode == "solid":
         c.set_source_rgb(0.63, 0.35, 0.15)

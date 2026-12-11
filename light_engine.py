@@ -16,18 +16,24 @@ from pathlib import Path
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "clevo-light"
 CONFIG = CONFIG_DIR / "profile.json"
 UNIT = "clevo-light-effect.service"
+FRAME_INTERVAL = 1 / 25
+FADE_SECONDS = 0.42
 LED_NAME = re.compile(r"(?:rgb|white):kbd_backlight(?:_[1-9][0-9]*)?")
 MODES = {
     "spectrum": ("Спектр", "Плавный круг по всем цветам RGB."),
     "breath": ("Дыхание", "Один цвет медленно гаснет и разгорается."),
     "gradient": ("Градиент", "Три выбранных цвета перетекают друг в друга."),
     "tide": ("Прилив", "Два оттенка чередуются с мягким спадом яркости."),
+    "aurora": ("Сияние", "Цвета палитры движутся в разном ритме с лёгкой пульсацией."),
+    "ember": ("Угли", "Тёплые оттенки медленно мерцают, как угли в камине."),
+    "moon": ("Лунный свет", "Три холодных оттенка проходят через глубокое затемнение."),
     "solid": ("Постоянный", "Ровный свет выбранного оттенка."),
     "off": ("Выключено", "Подсветка клавиатуры погашена."),
 }
 PALETTES = {
     "Полярная": ("#4de2c6", "#5999ff", "#ab77ff"),
     "Закат": ("#ff784e", "#eb4da4", "#8658ff"),
+    "Лёд": ("#c5efff", "#6285ff", "#a48aff"),
     "Янтарь": ("#ffdeae", "#ffae6d", "#d66447"),
 }
 
@@ -119,6 +125,22 @@ def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
+def ease(amount):
+    t = max(0, min(1, amount))
+    return t * t * (3 - 2 * t)
+
+
+def crossfade(before, after, amount):
+    a, low = before
+    b, high = after
+    t = ease(amount)
+    if low == 0:
+        a = b
+    if high == 0:
+        b = a
+    return mix(a, b, t), low + (high - low) * t
+
+
 def frame(profile, elapsed, zone=0):
     """Return one color and the brightness fraction for the given zone."""
     mode = profile.mode
@@ -136,7 +158,17 @@ def frame(profile, elapsed, zone=0):
         return palette[0], level * (1 - 0.90 * wave)
     if mode == "tide":
         return mix(palette[0], palette[1], wave), level * (1 - 0.48 * math.sin(math.tau * t) ** 2)
-    phase = t * len(palette)
+    if mode == "ember":
+        warmth = 0.48 + 0.24 * math.sin(math.tau * t) + 0.18 * math.sin(3 * math.tau * t)
+        pulse = 0.73 + 0.15 * math.cos(2 * math.tau * t) + 0.10 * math.sin(5 * math.tau * t)
+        return mix((255, 54, 7), (255, 193, 81), warmth), level * pulse
+    if mode == "moon":
+        palette = [rgb(c) for c in PALETTES["Лёд"]]
+        level *= 0.16 + 0.84 * (1 - wave) ** 1.5
+    if mode == "aurora":
+        t += 0.09 * math.sin(math.tau * t)
+        level *= 0.84 + 0.16 * math.cos(2 * math.tau * t)
+    phase = (t % 1) * len(palette)
     i = int(phase)
     blend = (1 - math.cos(math.pi * (phase - i))) / 2
     return mix(palette[i], palette[(i + 1) % len(palette)], blend), level
@@ -180,15 +212,34 @@ class Lights:
             path.write_text(value + "\n")
             self.last[path] = value
 
-    def show(self, profile, elapsed):
+    def current(self):
+        for led, limit, channels in self.targets:
+            level = int((led / "brightness").read_text()) / limit
+            color = [255, 255, 255]
+            if channels:
+                values = (led / "multi_intensity").read_text().split()
+                for channel, value in zip(channels, values, strict=True):
+                    color[channel] = round(int(value) * 255 / limit)
+            yield tuple(color), level
+
+    def show(self, profile, elapsed, before=(), amount=1):
         for index, (led, limit, channels) in enumerate(self.targets):
             color, level = frame(profile, elapsed, min(index, 2))
-            if channels and level > 0:
-                self.write(
-                    led / "multi_intensity",
-                    " ".join(str(round(color[c] * limit / 255)) for c in channels),
-                )
-            self.write(led / "brightness", str(round(level * limit)))
+            if amount < 1:
+                color, level = crossfade(before[index], (color, level), amount)
+            brightness = round(level * limit)
+            if channels and brightness:
+                intensity = " ".join(str(round(color[c] * limit / 255)) for c in channels)
+                self.write(led / "multi_intensity", intensity)
+            self.write(led / "brightness", str(brightness))
+
+    def fade_static(self, profile):
+        before = tuple(self.current())
+        start = time.monotonic()
+        while (elapsed := time.monotonic() - start) < FADE_SECONDS:
+            self.show(profile, 0, before, elapsed / FADE_SECONDS)
+            time.sleep(FRAME_INTERVAL)
+        self.show(profile, 0)
 
 
 def run_unit(action):
@@ -208,7 +259,7 @@ def activate(profile):
     else:
         lights = Lights(devices())
         run_unit("stop")
-        lights.show(profile, 0)
+        lights.fade_static(profile)
 
 
 def commit(profile):
@@ -247,7 +298,8 @@ def restore():
 def animate():
     profile = load()
     lights = Lights(devices())
-    lights.show(profile, 0)
+    before = tuple(lights.current())
+    lights.show(profile, 0, before, 0)
     address = os.environ.get("NOTIFY_SOCKET")
     if address:
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
@@ -268,5 +320,7 @@ def animate():
                 lid, closed = None, False
             next_check = now + 1
         if not closed:
-            lights.show(profile, now - start)
-        time.sleep(1 if closed else 0.125)
+            elapsed = now - start
+            lights.show(profile, elapsed, before, elapsed / FADE_SECONDS)
+        delay = 1 if closed else max(0.005, FRAME_INTERVAL - (time.monotonic() - now))
+        time.sleep(delay)

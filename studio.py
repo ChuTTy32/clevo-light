@@ -8,12 +8,16 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
+
 from light_art import Keyboard, artwork
 from light_engine import (
     CONFIG,
+    FADE_SECONDS,
+    FRAME_INTERVAL,
     MODES,
     PALETTES,
     commit,
+    crossfade,
     devices,
     edit_preset,
     frame,
@@ -63,6 +67,9 @@ class Studio(Adw.ApplicationWindow):
         self.keyboard = Keyboard()
         self.start = time.monotonic()
         self.timer = None
+        self.last_frame = None
+        self.fade_from = None
+        self.fade_at = 0
         self.loading = False
 
         view = Adw.ToolbarView()
@@ -255,6 +262,9 @@ class Studio(Adw.ApplicationWindow):
             v = round(widget.get_value())
             value.set_label(f"{v}{unit}")
             if not self.loading:
+                if field == "period":
+                    now = time.monotonic()
+                    self.start = now - (now - self.start) * v / self.profile.period
                 self.profile = replace(self.profile, **{field: v})
                 self.reflect()
 
@@ -267,7 +277,7 @@ class Studio(Adw.ApplicationWindow):
         if self.loading or mode == self.profile.mode:
             return
         colors = self.profile.colors
-        if mode in ("gradient", "tide") and len(set(colors[:2])) == 1:
+        if mode in ("gradient", "tide", "aurora") and len(set(colors[:2])) == 1:
             colors = PALETTES["Полярная"]
         self.profile = replace(self.profile, mode=mode, colors=colors)
         self.start = time.monotonic()
@@ -305,7 +315,7 @@ class Studio(Adw.ApplicationWindow):
         self.off_note.set_visible(p.mode == "off")
         self.speed_row.set_visible(p.mode not in ("solid", "off"))
         count = (
-            {"solid": self.zones, "breath": 1, "gradient": 3, "tide": 2}.get(p.mode, 0)
+            {"solid": self.zones, "breath": 1, "gradient": 3, "tide": 2, "aurora": 3}.get(p.mode, 0)
             if self.rgb
             else 0
         )
@@ -331,19 +341,40 @@ class Studio(Adw.ApplicationWindow):
         if not self.leds:
             self.feedback.set_label("Драйвер подсветки недоступен")
         self.apply.set_sensitive(bool(self.leds))
+        motion = self.get_settings().get_property("gtk-enable-animations")
+        if motion:
+            self.fade_from = self.last_frame
+            self.fade_at = time.monotonic()
         self.draw()
-        if self.profile.animated and self.timer is None:
-            self.timer = GLib.timeout_add(125, self.draw)
-        elif not self.profile.animated:
-            self.stop_timer()
+        if motion and (self.profile.animated or self.fade_from) and self.timer is None:
+            self.timer = GLib.timeout_add(round(FRAME_INTERVAL * 1000), self.tick)
+
+    def tick(self):
+        self.draw()
+        if not self.get_settings().get_property("gtk-enable-animations") or (
+            not self.profile.animated and not self.fade_from
+        ):
+            self.timer = None
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
 
     def draw(self):
-        t = time.monotonic() - self.start
-        frames = [frame(self.profile, t, min(self.zones - 1, i)) for i in range(3)]
+        now = time.monotonic()
+        motion = self.get_settings().get_property("gtk-enable-animations")
+        frames = [
+            frame(self.profile, now - self.start if motion else 0, min(self.zones - 1, i))
+            for i in range(3)
+        ]
         if not self.rgb:
             frames = [((255, 255, 255), level) for _, level in frames]
-        self.preview.set_paintable(self.keyboard.render(frames))
-        return GLib.SOURCE_CONTINUE
+        amount = (now - self.fade_at) / FADE_SECONDS
+        if not motion or amount >= 1:
+            self.fade_from = None
+        if self.fade_from:
+            frames = [crossfade(a, b, amount) for a, b in zip(self.fade_from, frames)]
+        if frames != self.last_frame:
+            self.last_frame = frames
+            self.preview.set_paintable(self.keyboard.render(frames))
 
     def stop_timer(self):
         if self.timer is not None:
