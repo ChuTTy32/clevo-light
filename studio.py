@@ -24,7 +24,10 @@ from light_engine import (
     frame,
     load,
     presets,
+    store,
 )
+
+THEMES = {"graphite": "Графит", "ocean": "Океан", "paper": "Светлая"}
 
 
 def label(text, style=None, **kwargs):
@@ -65,15 +68,19 @@ class Studio(Adw.ApplicationWindow):
         if self.profile.mode not in self.modes:
             self.profile = replace(self.profile, mode="solid")
         self.saved = self.profile
-        self.keyboard = Keyboard()
+        self.keyboard = Keyboard(self.zones)
         self.start = time.monotonic()
         self.timer = None
+        self.next_frame = 0
         self.last_frame = None
         self.fade_from = None
         self.fade_at = 0
         self.loading = False
         self.applying = False
         self.sidebar_preference = CONFIG.with_name("sidebar")
+        self.theme_preference = CONFIG.with_name("theme")
+        self.theme = None
+        self.icons = {}
         try:
             self.sidebar_expanded = self.sidebar_preference.read_text().strip() != "compact"
         except OSError:
@@ -91,7 +98,8 @@ class Studio(Adw.ApplicationWindow):
         mark = picture(effect_icon("brand"), 26, 26)
         mark.add_css_class("brand-mark")
         brand.append(mark)
-        brand.append(label("Clevo Light", "brand"))
+        brand_name = label("Clevo Light", "brand")
+        brand.append(brand_name)
         bar.pack_start(brand)
         status = "Клавиатура  ·  " + (f"RGB × {self.zones}" if self.rgb else "белый свет")
         self.status = label(status if self.leds else "Клавиатура недоступна", "device")
@@ -102,6 +110,24 @@ class Studio(Adw.ApplicationWindow):
         library.set_popover(self.presets_popup)
         self.presets_popup.connect("show", lambda *_: self.build_presets())
         bar.pack_end(library)
+        appearance = Gtk.MenuButton(
+            icon_name="color-select-symbolic", tooltip_text="Тема оформления"
+        )
+        appearance.add_css_class("theme-menu")
+        appearance.update_property([Gtk.AccessibleProperty.LABEL], ["Тема оформления"])
+        theme_popup = Gtk.Popover()
+        theme_list = box(True, 3, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+        theme_popup.set_child(theme_list)
+        appearance.set_popover(theme_popup)
+        self.theme_options = {}
+        for key, name in THEMES.items():
+            choice = Gtk.CheckButton(label=name)
+            if self.theme_options:
+                choice.set_group(next(iter(self.theme_options.values())))
+            choice.connect("toggled", self.choose_theme, key, theme_popup)
+            theme_list.append(choice)
+            self.theme_options[key] = choice
+        bar.pack_end(appearance)
         view.add_top_bar(bar)
 
         split = box(spacing=8, margin_start=15, margin_end=12, margin_top=9, margin_bottom=10)
@@ -136,6 +162,7 @@ class Studio(Adw.ApplicationWindow):
             content = box()
             icon = picture(effect_icon(mode), 22, 22)
             icon.add_css_class("effect-icon")
+            self.icons[mode] = icon
             content.append(icon)
             title = MODES[mode][0]
             text = box(spacing=6, width_request=147, margin_start=9)
@@ -160,15 +187,14 @@ class Studio(Adw.ApplicationWindow):
         self.compact = Gtk.DropDown.new_from_strings([MODES[m][0] for m in self.modes])
         self.compact.set_visible(False)
         self.compact.add_css_class("compact-picker")
-        self.compact.connect(
-            "notify::selected", lambda w, _: self.select(self.modes[w.get_selected()])
-        )
+        self.compact.connect("notify::selected", self.dropdown_changed)
         main.append(self.compact)
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600px"))
         medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820px"))
         narrow.add_setter(self.side, "visible", False)
         narrow.add_setter(self.compact, "visible", True)
         narrow.add_setter(self.status, "visible", False)
+        narrow.add_setter(brand_name, "visible", False)
         heading = box(True, 4)
         self.title_text = label("", "hero-title")
         self.desc = label("", "body", wrap=True)
@@ -179,7 +205,7 @@ class Studio(Adw.ApplicationWindow):
         stage.set_hexpand(True)
         stage.add_css_class("stage")
         stage.set_overflow(Gtk.Overflow.HIDDEN)
-        self.preview = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.COVER)
+        self.preview = self.keyboard
         aspect = Gtk.AspectFrame(
             ratio=self.keyboard.W / self.keyboard.H, obey_child=False, height_request=232
         )
@@ -268,9 +294,34 @@ class Studio(Adw.ApplicationWindow):
         self.apply.connect("clicked", self.save)
         footer.append(self.apply)
         view.add_bottom_bar(footer)
-        self.connect("close-request", self.closing)
+        self.connect("map", self.preview_mapped)
+        self.connect("unmap", self.preview_unmapped)
+        self.preview_signals = []
+        try:
+            theme = self.theme_preference.read_text().strip()
+        except OSError:
+            theme = "graphite"
+        self.theme_options.get(theme, self.theme_options["graphite"]).set_active(True)
         self.sync_sidebar()
         self.sync()
+
+    def choose_theme(self, button, key, popup):
+        if not button.get_active() or key == self.theme:
+            return
+        if self.theme:
+            self.remove_css_class(f"theme-{self.theme}")
+        self.theme = key
+        self.add_css_class(f"theme-{key}")
+        style = Adw.ColorScheme.FORCE_LIGHT if key == "paper" else Adw.ColorScheme.FORCE_DARK
+        Adw.StyleManager.get_default().set_color_scheme(style)
+        for mode, icon in self.icons.items():
+            icon.set_paintable(effect_icon(mode, dark_ink=key == "paper"))
+        if self.get_mapped():
+            popup.popdown()
+            try:
+                store(f"{key}\n".encode(), self.theme_preference)
+            except OSError as error:
+                self.feedback.set_label(f"Не удалось сохранить тему · {error}")
 
     def rail_label(self, widget):
         revealer = Gtk.Revealer(
@@ -285,10 +336,7 @@ class Studio(Adw.ApplicationWindow):
         self.sidebar_expanded = not self.sidebar_expanded
         self.sync_sidebar()
         try:
-            self.sidebar_preference.parent.mkdir(parents=True, exist_ok=True)
-            self.sidebar_preference.write_text(
-                "expanded\n" if self.sidebar_expanded else "compact\n"
-            )
+            store(b"expanded\n" if self.sidebar_expanded else b"compact\n", self.sidebar_preference)
         except OSError:
             pass
 
@@ -383,16 +431,15 @@ class Studio(Adw.ApplicationWindow):
         parent.append(group)
         return group, scale
 
+    def dropdown_changed(self, dropdown, _):
+        index = dropdown.get_selected()
+        if index < len(self.modes):
+            self.select(self.modes[index])
+
     def select(self, mode):
         if self.loading or mode == self.profile.mode:
             return
-        colors = self.profile.colors
-        if (
-            mode in ("gradient", "tide", "aurora", "pulse", "watercolor", "starlight")
-            and len(set(colors[:2])) == 1
-        ):
-            colors = PALETTES["Полярная"]
-        self.profile = replace(self.profile, mode=mode, colors=colors)
+        self.profile = replace(self.profile, mode=mode)
         self.start = time.monotonic()
         self.sync()
 
@@ -472,19 +519,55 @@ class Studio(Adw.ApplicationWindow):
             and not self.applying
             and (self.profile != self.saved or not CONFIG.exists())
         )
-        motion = self.get_settings().get_property("gtk-enable-animations")
-        if motion:
+        if self.get_settings().get_property("gtk-enable-animations"):
             self.fade_from = self.last_frame
             self.fade_at = time.monotonic()
-        self.draw()
-        if motion and (self.profile.animated or self.fade_from) and self.timer is None:
-            self.timer = GLib.timeout_add(round(FRAME_INTERVAL * 1000), self.tick)
+        self.sync_preview()
 
-    def tick(self):
+    def preview_mapped(self, *_):
+        surface = self.get_surface()
+        settings = self.get_settings()
+        self.preview_signals = [
+            (surface, surface.connect("notify::state", self.sync_preview)),
+            (settings, settings.connect("notify::gtk-enable-animations", self.sync_preview)),
+            (self, self.connect("notify::is-active", self.sync_preview)),
+        ]
         self.draw()
-        if not self.get_settings().get_property("gtk-enable-animations") or (
-            not self.profile.animated and not self.fade_from
+        self.sync_preview()
+
+    def preview_unmapped(self, *_):
+        self.stop_timer()
+        for source, handler in self.preview_signals:
+            source.disconnect(handler)
+        self.preview_signals.clear()
+
+    def sync_preview(self, *_):
+        surface = self.get_surface()
+        if (
+            not self.get_mapped()
+            or not self.is_active()
+            or surface.get_state() & (Gdk.ToplevelState.MINIMIZED | Gdk.ToplevelState.SUSPENDED)
         ):
+            self.stop_timer()
+            return
+        self.draw()
+        if self.get_settings().get_property("gtk-enable-animations") and (
+            self.profile.animated or self.fade_from
+        ):
+            if self.timer is None:
+                self.next_frame = 0
+                self.timer = self.keyboard.add_tick_callback(self.tick)
+        else:
+            self.stop_timer()
+
+    def tick(self, widget, clock):
+        now = clock.get_frame_time()
+        if now < self.next_frame:
+            return GLib.SOURCE_CONTINUE
+        interval = round(FRAME_INTERVAL * 1_000_000)
+        self.next_frame = max(now + interval // 2, self.next_frame + interval)
+        self.draw()
+        if not self.profile.animated and not self.fade_from:
             self.timer = None
             return GLib.SOURCE_REMOVE
         return GLib.SOURCE_CONTINUE
@@ -493,8 +576,7 @@ class Studio(Adw.ApplicationWindow):
         now = time.monotonic()
         motion = self.get_settings().get_property("gtk-enable-animations")
         frames = [
-            frame(self.profile, now - self.start if motion else 0, min(self.zones - 1, i))
-            for i in range(3)
+            frame(self.profile, now - self.start if motion else 0, i) for i in range(self.zones)
         ]
         if not self.rgb:
             frames = [((255, 255, 255), level) for _, level in frames]
@@ -503,18 +585,13 @@ class Studio(Adw.ApplicationWindow):
             self.fade_from = None
         if self.fade_from:
             frames = [crossfade(a, b, amount) for a, b in zip(self.fade_from, frames)]
-        if frames != self.last_frame:
-            self.last_frame = frames
-            self.preview.set_paintable(self.keyboard.render(frames))
+        self.last_frame = frames
+        self.keyboard.set_frames(frames)
 
     def stop_timer(self):
         if self.timer is not None:
-            GLib.source_remove(self.timer)
+            self.keyboard.remove_tick_callback(self.timer)
             self.timer = None
-
-    def closing(self, *_):
-        self.stop_timer()
-        return False
 
     def save(self, *_):
         if self.applying:
@@ -555,7 +632,6 @@ def run():
     def activate(application):
         window = application.get_active_window()
         if not window:
-            Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
             css = Gtk.CssProvider()
             css.load_from_path(str(Path(__file__).with_name("studio.css")))
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, 600)

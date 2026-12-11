@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from pathlib import Path
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "clevo-light"
@@ -80,18 +81,29 @@ def load():
 
 
 def decode(raw):
-    mode, level, period = raw.get("mode", "solid"), raw["level"], raw.get("period", 12)
-    if mode not in MODES or type(level) is not int or not 0 <= level <= 100:
+    if not isinstance(raw, dict):
+        raise TypeError("Некорректный профиль")
+    mode, level, period = raw.get("mode", "solid"), raw.get("level"), raw.get("period", 12)
+    if (
+        not isinstance(mode, str)
+        or mode not in MODES
+        or type(level) is not int
+        or not 0 <= level <= 100
+    ):
         raise ValueError("Некорректный профиль")
     if type(period) is not int or not 3 <= period <= 40:
         raise ValueError("Некорректная длительность цикла")
-    colors = triplet(raw["colors"])
+    colors = triplet(raw.get("colors"))
+    if mode == "solid" and "mode" not in raw:
+        return Profile(mode, level, period, PALETTES["Полярная"], colors)
     return Profile(mode, level, period, colors, triplet(raw.get("zones", colors)))
 
 
-def store(data, destination=CONFIG):
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=CONFIG_DIR, delete=False) as out:
+def store(data, destination=None):
+    if destination is None:
+        destination = CONFIG
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as out:
         temp = Path(out.name)
         try:
             out.write(data)
@@ -107,7 +119,13 @@ LIBRARY = CONFIG_DIR / "presets.json"
 def presets():
     if not LIBRARY.exists():
         return {}
-    return {name: decode(raw) for name, raw in json.loads(LIBRARY.read_text()).items()}
+    try:
+        raw = json.loads(LIBRARY.read_text())
+        if not isinstance(raw, dict):
+            raise TypeError("Документ должен содержать объект JSON")
+        return {name: decode(profile) for name, profile in raw.items()}
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"Файл пресетов повреждён · {LIBRARY.name}") from error
 
 
 def edit_preset(name, profile):
@@ -126,6 +144,7 @@ def edit_preset(name, profile):
         store((json.dumps(data, ensure_ascii=False) + "\n").encode(), LIBRARY)
 
 
+@lru_cache(maxsize=64)
 def rgb(color):
     return tuple(int(color[i : i + 2], 16) for i in (1, 3, 5))
 
@@ -315,12 +334,18 @@ def commit(profile):
         store((json.dumps(asdict(profile)) + "\n").encode())
         try:
             activate(profile)
-        except Exception:
+        except (OSError, ValueError, subprocess.SubprocessError) as failure:
             if original is None:
                 CONFIG.unlink(missing_ok=True)
             else:
                 store(original)
-            activate(previous)
+            try:
+                activate(previous)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                # The profile is already restored on disk. Keep the original error as context.
+                raise OSError(
+                    f"{failure}. Не удалось восстановить подсветку · {error}"
+                ) from failure
             raise
 
 
@@ -408,5 +433,9 @@ def animate():
             elapsed = now - start
             blend = idle.blend(now) if idle else None
             lights.show(profile, elapsed, before, elapsed / FADE_SECONDS, rgb_ceiling, blend)
-        delay = 1 if closed else max(0.005, FRAME_INTERVAL - (time.monotonic() - now))
-        time.sleep(delay)
+        interval = FRAME_INTERVAL
+        if closed:
+            interval = 1
+        elif idle and now - idle.start >= IDLE_FADE and now - start >= FADE_SECONDS:
+            interval = 0.31
+        time.sleep(max(0.005, interval - (time.monotonic() - now)))

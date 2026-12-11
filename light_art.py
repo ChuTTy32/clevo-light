@@ -3,7 +3,7 @@
 import math
 
 import cairo
-from gi.repository import Gdk, GLib
+from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk
 
 
 def texture(surface):
@@ -30,10 +30,10 @@ def rounded(ctx, x, y, w, h, r):
     ctx.close_path()
 
 
-def effect_icon(mode):
+def effect_icon(mode, dark_ink=False):
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 24, 24)
     c = cairo.Context(surface)
-    c.set_source_rgba(0.94, 0.93, 0.97, 0.94)
+    c.set_source_rgba(*((0.18, 0.21, 0.24) if dark_ink else (0.94, 0.95, 0.96)), 0.94)
     c.set_line_width(1.45)
     c.set_line_cap(cairo.LINE_CAP_ROUND)
     c.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -120,21 +120,23 @@ ROWS = [
 PAD = ["Home End PgUp PgDn", "Num / × −", "7 8 9 +", "4 5 6 ↵", "1 2 3 ↓", "0:2 . ↵"]
 
 
-class Keyboard:
+class Keyboard(Gtk.Widget):
     W, H = 1040, 344
     SHELL = 52, 39, 936, 266
 
-    def __init__(self):
-        self.base = self.surface()
-        self.deck = self.surface()
-        self.masks = [self.surface() for _ in range(3)]
-        base = cairo.Context(self.base)
-        deck = cairo.Context(self.deck)
-        masks = [cairo.Context(s) for s in self.masks]
+    def __init__(self, zones):
+        super().__init__()
+        self.zones = zones
+        self.frames = ()
+        background, case_surface = self.surface(), self.surface()
+        mask_surfaces = [self.surface() for _ in range(zones)]
+        base = cairo.Context(background)
+        deck = cairo.Context(case_surface)
+        masks = [cairo.Context(s) for s in mask_surfaces]
         ambient = cairo.LinearGradient(0, 0, self.W, self.H)
-        ambient.add_color_stop_rgb(0, 0.125, 0.080, 0.162)
-        ambient.add_color_stop_rgb(0.52, 0.063, 0.056, 0.098)
-        ambient.add_color_stop_rgb(1, 0.049, 0.095, 0.116)
+        ambient.add_color_stop_rgb(0, 0.105, 0.111, 0.120)
+        ambient.add_color_stop_rgb(0.52, 0.064, 0.070, 0.079)
+        ambient.add_color_stop_rgb(1, 0.050, 0.061, 0.071)
         base.set_source(ambient)
         base.paint()
         x, y, w, h = self.SHELL
@@ -159,6 +161,10 @@ class Keyboard:
         for row, (main, pad) in enumerate(zip(ROWS, PAD)):
             self.row(deck, masks, main, 70, 692, row)
             self.row(deck, masks, pad, 775, 195, row)
+        self.background = texture(background)
+        self.deck = texture(case_surface)
+        self.masks = tuple(texture(surface) for surface in mask_surfaces)
+        self.glows = tuple(self.glow(i) for i in range(zones))
 
     def surface(self):
         return cairo.ImageSurface(cairo.FORMAT_ARGB32, self.W, self.H)
@@ -170,7 +176,7 @@ class Keyboard:
         y = 55 + row * 40
         for (name, *_), weight in zip(keys, weights):
             w = unit * weight
-            mask = masks[min(2, int((x + w / 2 - 60) / 305))]
+            mask = masks[min(self.zones - 1, int((x + w / 2 - 60) / 305))]
             rounded(deck, x, y + 1.8, w, 33, 6)
             deck.set_source_rgb(0.034, 0.032, 0.046)
             deck.fill()
@@ -202,27 +208,49 @@ class Keyboard:
                 mask.show_text(name)
             x += w + 5
 
-    def render(self, frames):
-        surf = self.surface()
-        c = cairo.Context(surf)
-        c.set_source_surface(self.base, 0, 0)
-        c.paint()
-        for i, mask in enumerate(self.masks):
-            color, level = frames[i]
-            intensity = level**0.5
-            channels = [v / 255 for v in color]
+    def glow(self, zone):
+        # A low-resolution mask is enough for the soft halo.
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.W // 4, self.H // 4)
+        c = cairo.Context(surface)
+        c.scale(0.25, 0.25)
+        for i in range(3):
+            if min(i, self.zones - 1) != zone:
+                continue
             c.save()
             c.translate(209 + i * 311, 171)
             c.scale(1.38, 0.68)
-            glow = cairo.RadialGradient(0, 0, 50, 0, 0, 256)
-            glow.add_color_stop_rgba(0, *channels, 0.21 * intensity)
-            glow.add_color_stop_rgba(1, *channels, 0)
-            c.set_source(glow)
+            halo = cairo.RadialGradient(0, 0, 50, 0, 0, 256)
+            halo.add_color_stop_rgba(0, 1, 1, 1, 0.21)
+            halo.add_color_stop_rgba(1, 1, 1, 1, 0)
+            c.set_source(halo)
             c.paint()
             c.restore()
-        c.set_source_surface(self.deck, 0, 0)
-        c.paint()
-        for mask, (color, level) in zip(self.masks, frames):
-            c.set_source_rgb(*(0.42 + 0.58 * (v / 255) * level**0.45 for v in color))
-            c.mask_surface(mask, 0, 0)
-        return texture(surf)
+        return texture(surface)
+
+    def set_frames(self, frames):
+        if self.frames != frames:
+            self.frames = frames
+            self.queue_draw()
+
+    def do_snapshot(self, snapshot):
+        bounds = Graphene.Rect().init(0, 0, self.get_width(), self.get_height())
+        snapshot.append_texture(self.background, bounds)
+        for mask, (color, level) in zip(self.glows, self.frames):
+            if level > 0:
+                self.tint(snapshot, bounds, mask, [v / 255 for v in color], level**0.5)
+        snapshot.append_texture(self.deck, bounds)
+        for mask, (color, level) in zip(self.masks, self.frames):
+            self.tint(
+                snapshot, bounds, mask, [0.42 + 0.58 * v / 255 * level**0.45 for v in color], 1
+            )
+
+    @staticmethod
+    def tint(snapshot, bounds, mask, rgb, alpha):
+        color = Gdk.RGBA()
+        color.red, color.green, color.blue = rgb
+        color.alpha = alpha
+        snapshot.push_mask(Gsk.MaskMode.ALPHA)
+        snapshot.append_texture(mask, bounds)
+        snapshot.pop()
+        snapshot.append_color(color, bounds)
+        snapshot.pop()
