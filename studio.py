@@ -73,6 +73,12 @@ class Studio(Adw.ApplicationWindow):
         self.fade_at = 0
         self.loading = False
         self.applying = False
+        self.sidebar_preference = CONFIG.with_name("sidebar")
+        try:
+            self.sidebar_expanded = self.sidebar_preference.read_text().strip() != "compact"
+        except OSError:
+            self.sidebar_expanded = True
+        self.sidebar_labels = []
 
         self.add_css_class("studio-window")
         view = Adw.ToolbarView()
@@ -101,12 +107,20 @@ class Studio(Adw.ApplicationWindow):
         split = box(spacing=8, margin_start=15, margin_end=12, margin_top=9, margin_bottom=10)
         split.add_css_class("desktop")
         view.set_content(split)
-        self.side = box(True, 9, width_request=214, hexpand=False)
+        self.side = box(True, 9, hexpand=False)
         self.side.add_css_class("library")
-        title = label("Эффекты", "caption")
-        title.add_css_class("library-title")
-        self.side.append(title)
-        rail = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        sidebar_header = box(valign=Gtk.Align.CENTER)
+        self.sidebar_toggle = Gtk.Button()
+        self.sidebar_toggle.add_css_class("rail-toggle")
+        self.sidebar_toggle.set_size_request(40, 35)
+        self.sidebar_toggle.connect("clicked", self.toggle_sidebar)
+        sidebar_header.append(self.sidebar_toggle)
+        title = label("Эффекты", "caption", margin_start=6)
+        sidebar_header.append(self.rail_label(title))
+        self.side.append(sidebar_header)
+        rail = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, propagate_natural_width=True
+        )
         self.side.append(rail)
         entries = box(True, 3)
         rail.set_child(entries)
@@ -119,14 +133,19 @@ class Studio(Adw.ApplicationWindow):
         for mode in self.modes:
             tile = Gtk.Button()
             tile.add_css_class("effect")
-            content = box(spacing=10)
+            content = box()
             icon = picture(effect_icon(mode), 22, 22)
             icon.add_css_class("effect-icon")
             content.append(icon)
-            content.append(label(MODES[mode][0], "effect-name", hexpand=True))
+            title = MODES[mode][0]
+            text = box(spacing=6, width_request=147, margin_start=9)
+            text.append(label(title, "effect-name", hexpand=True))
+            tile.set_tooltip_text(title)
+            tile.update_property([Gtk.AccessibleProperty.LABEL], [title])
             check = Gtk.Box(width_request=5, height_request=5, valign=Gtk.Align.CENTER)
             check.add_css_class("selection-mark")
-            content.append(check)
+            text.append(check)
+            content.append(self.rail_label(text))
             self.checks[mode] = check
             tile.set_child(content)
             tile.connect("clicked", lambda _, m=mode: self.select(m))
@@ -145,7 +164,8 @@ class Studio(Adw.ApplicationWindow):
             "notify::selected", lambda w, _: self.select(self.modes[w.get_selected()])
         )
         main.append(self.compact)
-        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720px"))
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600px"))
+        medium = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820px"))
         narrow.add_setter(self.side, "visible", False)
         narrow.add_setter(self.compact, "visible", True)
         narrow.add_setter(self.status, "visible", False)
@@ -163,7 +183,8 @@ class Studio(Adw.ApplicationWindow):
         aspect = Gtk.AspectFrame(
             ratio=self.keyboard.W / self.keyboard.H, obey_child=False, height_request=232
         )
-        narrow.add_setter(aspect, "height-request", 121)
+        narrow.add_setter(aspect, "height-request", 136)
+        medium.add_setter(aspect, "height-request", 174)
         aspect.set_child(self.preview)
         stage.append(aspect)
         preview_info = box(spacing=8)
@@ -180,6 +201,8 @@ class Studio(Adw.ApplicationWindow):
         sliders.append(label("Параметры", "card-heading"))
         self.controls.append(sliders)
         narrow.add_setter(self.controls, "orientation", Gtk.Orientation.VERTICAL)
+        medium.add_setter(self.controls, "orientation", Gtk.Orientation.VERTICAL)
+        self.add_breakpoint(medium)
         self.add_breakpoint(narrow)
         main.append(self.controls)
         self.level_row, self.level = self.slider(
@@ -246,7 +269,38 @@ class Studio(Adw.ApplicationWindow):
         footer.append(self.apply)
         view.add_bottom_bar(footer)
         self.connect("close-request", self.closing)
+        self.sync_sidebar()
         self.sync()
+
+    def rail_label(self, widget):
+        revealer = Gtk.Revealer(
+            transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=180
+        )
+        revealer.set_child(widget)
+        revealer.set_reveal_child(self.sidebar_expanded)
+        self.sidebar_labels.append(revealer)
+        return revealer
+
+    def toggle_sidebar(self, *_):
+        self.sidebar_expanded = not self.sidebar_expanded
+        self.sync_sidebar()
+        try:
+            self.sidebar_preference.parent.mkdir(parents=True, exist_ok=True)
+            self.sidebar_preference.write_text(
+                "expanded\n" if self.sidebar_expanded else "compact\n"
+            )
+        except OSError:
+            pass
+
+    def sync_sidebar(self):
+        for revealer in self.sidebar_labels:
+            revealer.set_reveal_child(self.sidebar_expanded)
+        hint = "Свернуть панель" if self.sidebar_expanded else "Развернуть панель"
+        self.sidebar_toggle.set_tooltip_text(hint)
+        self.sidebar_toggle.set_icon_name(
+            "go-previous-symbolic" if self.sidebar_expanded else "sidebar-show-symbolic"
+        )
+        self.sidebar_toggle.update_property([Gtk.AccessibleProperty.LABEL], [hint])
 
     def build_presets(self):
         content = box(True, 7, margin_top=8, margin_bottom=8, margin_start=6, margin_end=6)

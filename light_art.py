@@ -110,111 +110,97 @@ def effect_icon(mode):
 
 
 ROWS = [
-    "Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Ins Del",
-    "` 1 2 3 4 5 6 7 8 9 0 − = ⌫:1.9",
-    "Tab:1.55 Q W E R T Y U I O P [ ] \\:1.35",
-    "Caps:1.85 A S D F G H J K L ; ' Enter:2.05",
-    "Shift:2.4 Z X C V B N M , . / Shift:2.5",
-    "Ctrl:1.3 Fn:1.1 ❖:1.1 Alt:1.1 _:5.7 Alt Ctrl ← ↑ →",
+    "Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Del",
+    "` 1 2 3 4 5 6 7 8 9 0 − = ⌫:1.75",
+    r"Tab:1.45 Q W E R T Y U I O P [ ] \:1.30",
+    "Caps:1.75 A S D F G H J K L ; ' Enter:2.00",
+    "Shift:2.15 Z X C V B N M , . / Shift:2.60",
+    "Ctrl:1.20 Fn ⊞ Alt _:5.7 Alt Ctrl ← ↑ →",
 ]
-PAD = ["Home End PgUp PgDn", "Num / * −", "7 8 9 +", "4 5 6 ↵", "1 2 3 ↓", "0:2 . ↵"]
+PAD = ["Home End PgUp PgDn", "Num / × −", "7 8 9 +", "4 5 6 ↵", "1 2 3 ↓", "0:2 . ↵"]
 
 
 class Keyboard:
-    W, H = 1040, 330
+    W, H = 1040, 344
+    SHELL = 52, 39, 936, 266
 
     def __init__(self):
         self.base = self.surface()
+        self.deck = self.surface()
         self.masks = [self.surface() for _ in range(3)]
         base = cairo.Context(self.base)
+        deck = cairo.Context(self.deck)
         masks = [cairo.Context(s) for s in self.masks]
-        gradient = cairo.LinearGradient(0, 0, self.W, self.H)
-        gradient.add_color_stop_rgb(0, 0.031, 0.031, 0.049)
-        gradient.add_color_stop_rgb(0.47, 0.070, 0.045, 0.105)
-        gradient.add_color_stop_rgb(1, 0.011, 0.026, 0.037)
-        base.set_source(gradient)
+        ambient = cairo.LinearGradient(0, 0, self.W, self.H)
+        ambient.add_color_stop_rgb(0, 0.125, 0.080, 0.162)
+        ambient.add_color_stop_rgb(0.52, 0.063, 0.056, 0.098)
+        ambient.add_color_stop_rgb(1, 0.049, 0.095, 0.116)
+        base.set_source(ambient)
         base.paint()
-        for x, y, radius, color in (
-            (324, 76, 550, (0.43, 0.14, 0.63)),
-            (886, 292, 420, (0.07, 0.36, 0.44)),
-        ):
-            aura = cairo.RadialGradient(x, y, 0, x, y, radius)
-            aura.add_color_stop_rgba(0, *color, 0.25)
-            aura.add_color_stop_rgba(1, *color, 0)
-            base.set_source(aura)
-            base.paint()
-        for i in range(90):
-            t = i / 90
-            base.set_line_width(2)
-            base.set_source_rgba(
-                0.46 - 0.35 * t,
-                0.19 + 0.52 * t,
-                0.62 + 0.24 * t,
-                0.115 * math.sin(math.pi * t) ** 2,
-            )
-            base.move_to(-110 + 440 * t, self.H + 40)
-            base.curve_to(
-                165 + 600 * t,
-                82 - 52 * t,
-                638 + 320 * t,
-                337 - 300 * t,
-                self.W + 80,
-                -145 + 270 * t,
-            )
-            base.stroke()
-        for ctx in [base] + masks:
-            ctx.transform(cairo.Matrix(1, -0.032, -0.13, 0.86, 74, 74))
-        rounded(base, 6, 9, 928, 242, 14)
-        base.set_source_rgba(0, 0, 0, 0.40)
-        base.fill()
-        rounded(base, 0, 0, 928, 242, 14)
-        base.set_source_rgb(0.091, 0.083, 0.116)
-        base.fill_preserve()
-        base.set_source_rgb(0.30, 0.27, 0.38)
-        base.set_line_width(1.5)
-        base.stroke()
-        rounded(base, 8, 7, 912, 226, 10)
-        base.set_source_rgb(0.040, 0.038, 0.054)
-        base.fill()
+        x, y, w, h = self.SHELL
+        for offset in range(18, 0, -1):
+            rounded(deck, x - offset, y + 8 - offset, w + offset * 2, h + offset * 2, 20 + offset)
+            deck.set_source_rgba(0, 0, 0, 0.029)
+            deck.fill()
+        rounded(deck, x, y, w, h, 19)
+        case = cairo.LinearGradient(0, y, 0, y + h)
+        case.add_color_stop_rgb(0, 0.215, 0.198, 0.244)
+        case.add_color_stop_rgb(0.07, 0.139, 0.127, 0.158)
+        case.add_color_stop_rgb(0.94, 0.103, 0.096, 0.126)
+        case.add_color_stop_rgb(1, 0.165, 0.144, 0.203)
+        deck.set_source(case)
+        deck.fill_preserve()
+        deck.set_source_rgba(0.75, 0.70, 0.84, 0.40)
+        deck.set_line_width(1.3)
+        deck.stroke()
+        rounded(deck, x + 7, y + 7, w - 14, h - 15, 13)
+        deck.set_source_rgb(0.059, 0.054, 0.075)
+        deck.fill()
         for row, (main, pad) in enumerate(zip(ROWS, PAD)):
-            self.row(base, masks, main, 18, 691, row)
-            self.row(base, masks, pad, 729, 181, row)
+            self.row(deck, masks, main, 70, 692, row)
+            self.row(deck, masks, pad, 775, 195, row)
 
     def surface(self):
         return cairo.ImageSurface(cairo.FORMAT_ARGB32, self.W, self.H)
 
-    def row(self, base, masks, layout, x, width, row):
+    def row(self, deck, masks, layout, x, width, row):
         keys = [k.split(":") for k in layout.split()]
         weights = [float(k[1]) if len(k) > 1 else 1 for k in keys]
-        unit = (width - 4 * (len(keys) - 1)) / sum(weights)
-        y = 16 + row * 35.7
-        for parts, weight in zip(keys, weights):
+        unit = (width - 5 * (len(keys) - 1)) / sum(weights)
+        y = 55 + row * 40
+        for (name, *_), weight in zip(keys, weights):
             w = unit * weight
-            mask = masks[min(2, int((x + w / 2) / 310))]
-            rounded(base, x, y, w, 30, 4.2)
-            base.set_source_rgb(0.085, 0.083, 0.102)
-            base.fill_preserve()
-            base.set_line_width(1.15)
-            base.set_source_rgb(0.25, 0.237, 0.306)
-            base.stroke()
-            rounded(mask, x, y + 0.5, w, 29.8, 4.2)
-            mask.set_source_rgba(1, 1, 1, 0.48)
-            mask.set_line_width(1.6)
-            mask.stroke()
-            name = parts[0]
+            mask = masks[min(2, int((x + w / 2 - 60) / 305))]
+            rounded(deck, x, y + 1.8, w, 33, 6)
+            deck.set_source_rgb(0.034, 0.032, 0.046)
+            deck.fill()
+            rounded(deck, x, y, w, 33, 6)
+            deck.set_source_rgb(0.121, 0.114, 0.147)
+            deck.fill_preserve()
+            deck.set_line_width(0.75)
+            deck.set_source_rgb(0.235, 0.217, 0.279)
+            deck.stroke()
+
+            # Tint the key face very lightly and keep the legends crisp.
+            rounded(mask, x + 0.6, y + 0.6, w - 1.2, 31.7, 5.4)
+            mask.set_source_rgba(1, 1, 1, 0.09)
+            mask.fill()
+            mask.set_source_rgba(1, 1, 1, 0.90)
             if name == "_":
-                mask.rectangle(x + w * 0.32, y + 21, w * 0.36, 1.7)
+                rounded(mask, x + w * 0.425, y + 20, w * 0.15, 1.4, 0.7)
                 mask.fill()
             else:
                 mask.select_font_face(
-                    "DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD
+                    "DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL
                 )
-                mask.set_font_size(10.6 if len(name) > 2 else 13)
+                mask.set_font_size(10 if len(name) > 1 or row == 0 else 13)
                 bounds = mask.text_extents(name)
-                mask.move_to(x + (w - bounds.width) / 2 - bounds.x_bearing, y + 19.2)
-                mask.set_source_rgba(1, 1, 1, 0.98)
+                mask.move_to(
+                    x + (w - bounds.width) / 2 - bounds.x_bearing,
+                    y + (33 - bounds.height) / 2 - bounds.y_bearing,
+                )
                 mask.show_text(name)
-            x += w + 4
+            x += w + 5
 
     def render(self, frames):
         surf = self.surface()
@@ -225,11 +211,18 @@ class Keyboard:
             color, level = frames[i]
             intensity = level**0.5
             channels = [v / 255 for v in color]
-            glow = cairo.RadialGradient(195 + i * 308, 173, 0, 195 + i * 308, 173, 255)
-            glow.add_color_stop_rgba(0, *channels, 0.18 * intensity)
+            c.save()
+            c.translate(209 + i * 311, 171)
+            c.scale(1.38, 0.68)
+            glow = cairo.RadialGradient(0, 0, 50, 0, 0, 256)
+            glow.add_color_stop_rgba(0, *channels, 0.21 * intensity)
             glow.add_color_stop_rgba(1, *channels, 0)
             c.set_source(glow)
             c.paint()
-            c.set_source_rgb(*[0.19 + 0.81 * v * intensity for v in channels])
+            c.restore()
+        c.set_source_surface(self.deck, 0, 0)
+        c.paint()
+        for mask, (color, level) in zip(self.masks, frames):
+            c.set_source_rgb(*(0.42 + 0.58 * (v / 255) * level**0.45 for v in color))
             c.mask_surface(mask, 0, 0)
         return texture(surf)

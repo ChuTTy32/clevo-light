@@ -39,7 +39,6 @@
 }
 .library separator { background: alpha(#c1acd5, .15); min-height: 1px; }
 .caption { color: #c5b9d1; font-size: 12px; font-weight: 650; }
-.library-title { margin-left: 11px; }
 .effect {
   background: transparent;
   border: 1px solid transparent;
@@ -116,3 +115,11 @@ button#clevo-apply:disabled { opacity: .67; border-radius: 999px; padding: 7px 1
   background: alpha(#8e76a7, .25); font-size: 12px;
 }
 .palettebtn:hover { background: alpha(#a98cc5, .39); }
+.rail-toggle {
+  background: alpha(#c4a4e0, .12);
+  border: 1px solid alpha(#d6b3ee, .19);
+  border-radius: 999px;
+  padding: 0;
+  color: #eaddf4;
+}
+.rail-toggle:hover { background: alpha(#c4a4e0, .23); }
