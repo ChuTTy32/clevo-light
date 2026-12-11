@@ -222,11 +222,20 @@ class Lights:
                     color[channel] = round(int(value) * 255 / limit)
             yield tuple(color), level
 
-    def show(self, profile, elapsed, before=(), amount=1):
+    def show(self, profile, elapsed, before=(), amount=1, rgb_ceiling=0):
         for index, (led, limit, channels) in enumerate(self.targets):
             color, level = frame(profile, elapsed, min(index, 2))
             if amount < 1:
                 color, level = crossfade(before[index], (color, level), amount)
+            if channels and rgb_ceiling:
+                # Keep the firmware's global brightness fixed during an RGB effect.
+                # A single userspace write then carries both hue and dimming.
+                brightness = max(1, round(rgb_ceiling * limit))
+                scale = min(1, level * limit / brightness)
+                intensity = " ".join(str(round(color[c] * scale * limit / 255)) for c in channels)
+                self.write(led / "multi_intensity", intensity)
+                self.write(led / "brightness", str(brightness))
+                continue
             brightness = round(level * limit)
             if channels and brightness:
                 intensity = " ".join(str(round(color[c] * limit / 255)) for c in channels)
@@ -299,7 +308,11 @@ def animate():
     profile = load()
     lights = Lights(devices())
     before = tuple(lights.current())
-    lights.show(profile, 0, before, 0)
+    # Preserve the outgoing light level on a switch from a brighter profile.
+    rgb_ceiling = (
+        max(profile.level / 100, *(level for _, level in before)) if profile.animated else 0
+    )
+    lights.show(profile, 0, before, 0, rgb_ceiling)
     address = os.environ.get("NOTIFY_SOCKET")
     if address:
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
@@ -321,6 +334,6 @@ def animate():
             next_check = now + 1
         if not closed:
             elapsed = now - start
-            lights.show(profile, elapsed, before, elapsed / FADE_SECONDS)
+            lights.show(profile, elapsed, before, elapsed / FADE_SECONDS, rgb_ceiling)
         delay = 1 if closed else max(0.005, FRAME_INTERVAL - (time.monotonic() - now))
         time.sleep(delay)
