@@ -1,0 +1,7 @@
+Clevo Light
+Project source: https://github.com/ChuTTy32/clevo-light
+
+The bundled kernel driver is based on the TUXEDO Computers driver.
+See /usr/share/clevo-light/driver/LICENSE for its copyright notice,
+UPSTREAM.txt for its origin, and COPYING for the full GPL version 2 text.
+The driver copyright notice applies to those bundled driver sources.

@@ -1,0 +1,192 @@
+#!/bin/bash
+# Called only by dpkg maintainer scripts. Only manage modules registered by this package.
+set -euo pipefail
+
+package=clevo-light-wmi
+version=1.0
+state=/var/lib/clevo-light
+source_dir=/usr/src/$package-$version
+dkms_dir=/var/lib/dkms/$package/$version
+rule=/etc/udev/rules.d/99-clevo-light-package.rules
+legacy_rule=/etc/udev/rules.d/99-clevo-light-keyboard.rules
+signature='# Managed by the Clevo Light Debian package'
+
+find_leds() {
+    leds=()
+    local led resolved
+    for led in /sys/class/leds/*; do
+        [[ ${led##*/} =~ ^(rgb|white):kbd_backlight(_[1-9][0-9]*)?$ ]] || continue
+        resolved=$(readlink -f -- "$led") || continue
+        [[ $resolved == /sys/devices/platform/tuxedo_keyboard*/leds/* && -f $led/brightness ]] || continue
+        leds+=("$led")
+    done
+}
+
+remove_managed_driver() {
+    [[ -f $state/owns-dkms ]] || return 0
+    local kernel
+    kernel=$(uname -r)
+    if [[ -d $dkms_dir ]]; then
+        # The registry owns the on-disk modules. Let DKMS remove them and restore backups.
+        dkms remove "$package/$version" --all
+    fi
+    if [[ -L $source_dir ]] && [[ $(readlink -- "$source_dir") == /usr/share/clevo-light/driver ]]; then
+        rm -- "$source_dir"
+    fi
+    rm -f -- "$state/owns-dkms"
+    # If something still depends on the loaded module, leave it until reboot.
+    if ! modinfo -k "$kernel" clevo_wmi >/dev/null 2>&1; then
+        modprobe -r clevo_wmi tuxedo_keyboard tuxedo_compatibility_check 2>/dev/null || true
+    fi
+}
+
+remove_access() {
+    [[ -f $rule ]] && head -n1 "$rule" | grep -Fxq "$signature" || return 0
+    local owner_gid
+    owner_gid=$(sed -n 's/.*chgrp \([0-9][0-9]*\) \/sys%p\/brightness.*/\1/p' "$rule")
+    rm -- "$rule"
+    udevadm control --reload || true
+    [[ $owner_gid =~ ^[0-9]+$ ]] || return 0
+    # A previous standalone setup still owns its own access rule, if present.
+    [[ ! -e $legacy_rule ]] || return 0
+    find_leds
+    local led attr
+    for led in "${leds[@]}"; do
+        for attr in brightness multi_intensity; do
+            [[ -f $led/$attr && $(stat -c %g -- "$led/$attr") == "$owner_gid" ]] || continue
+            chmod g-w -- "$led/$attr"
+            chgrp root -- "$led/$attr"
+        done
+    done
+}
+
+ensure_driver() {
+    local kernel module
+    kernel=$(uname -r)
+    find_leds
+    # Reuse an existing installation, including the original Clevo Light driver.
+    if [[ ${#leds[@]} -gt 0 ]]; then
+        return 0
+    fi
+    [[ -d /sys/bus/wmi/devices/ABBC0F6B-8EA1-11D1-00A0-C90629100000 &&
+       -d /sys/bus/wmi/devices/ABBC0F6D-8EA1-11D1-00A0-C90629100000 ]] || {
+        printf 'Clevo Light: no supported Clevo WMI interface found.\n'
+        return 0
+    }
+    if modinfo -k "$kernel" clevo_wmi >/dev/null 2>&1; then
+        if modprobe clevo_wmi; then
+            find_leds
+        else
+            printf 'Clevo Light: existing WMI module could not be loaded.\n' >&2
+        fi
+        return 0
+    fi
+    if [[ ! -f $state/owns-dkms ]]; then
+        for module in tuxedo_keyboard tuxedo_compatibility_check; do
+            if modinfo -k "$kernel" "$module" >/dev/null 2>&1 || [[ -d /sys/module/$module ]]; then
+                printf 'Clevo Light: existing %s driver kept.\n' "$module"
+                return 0
+            fi
+        done
+        if [[ -e $source_dir || -L $source_dir || -d $dkms_dir ]]; then
+            printf 'Clevo Light: existing unmanaged DKMS sources kept.\n'
+            return 0
+        fi
+        [[ -f /lib/modules/$kernel/build/Makefile ]] || {
+            printf 'Clevo Light: kernel headers are missing for %s.\n' "$kernel" >&2
+            return 1
+        }
+        install -d -m 0755 "$state"
+        ln -s /usr/share/clevo-light/driver "$source_dir"
+        touch "$state/owns-dkms"
+    fi
+    if ! dkms install "$package/$version" -k "$kernel"; then
+        # Retain this package's registration so a missing dependency can be fixed and retried.
+        return 1
+    fi
+    if ! modprobe clevo_wmi; then
+        # Secure Boot can delay activation until the DKMS signing key is enrolled.
+        printf 'Clevo Light: the module was built but could not be loaded. Check the kernel log and Secure Boot.\n' >&2
+        return 0
+    fi
+    find_leds
+    if [[ ${#leds[@]} -eq 0 ]]; then
+        printf 'Clevo Light: firmware did not expose a compatible keyboard backlight.\n'
+        remove_managed_driver
+    fi
+}
+
+active_user() {
+    local session
+    session=$(loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null) || return 1
+    [[ -n $session ]] || return 1
+    [[ $(loginctl show-session "$session" -p Class --value) == user &&
+       $(loginctl show-session "$session" -p Remote --value) == no &&
+       $(loginctl show-session "$session" -p Active --value) == yes ]] || return 1
+    uid=$(loginctl show-session "$session" -p User --value)
+    [[ $uid =~ ^[0-9]+$ && $uid -gt 0 ]] || return 1
+    gid=$(id -g "$uid")
+    [[ $gid =~ ^[0-9]+$ && $gid -gt 0 ]] || return 1
+    user=$(id -un "$uid")
+}
+
+configure_access() {
+    [[ ! -e $legacy_rule && ! -L $legacy_rule ]] || return 0
+    [[ ${#leds[@]} -gt 0 || -f $state/owns-dkms ]] || return 0
+    local members temporary led attr
+    # Match the standalone installer's private-group policy, including supplementary members.
+    if getent passwd | awk -F: -v uid="$uid" -v gid="$gid" '$4 == gid && $3 != uid { exit 1 }'; then
+        members=$(getent group "$gid" | cut -d: -f4) || return 0
+        [[ -z $members || $members == "$user" ]] || return 0
+    else
+        return 0
+    fi
+    if [[ -e $rule || -L $rule ]]; then
+        [[ ! -L $rule ]] && head -n1 "$rule" | grep -Fxq "$signature" || return 0
+        # Keep access scoped to the account that first installed the package.
+        grep -Fq "chgrp $gid /sys%p/brightness" "$rule" || return 0
+    else
+        temporary=$(mktemp --suffix=.rules)
+        trap 'rm -f -- "$temporary"' RETURN
+        cat > "$temporary" <<RULES
+$signature
+ACTION!="remove", SUBSYSTEM=="leds", DEVPATH=="/devices/platform/tuxedo_keyboard*/leds/*", KERNEL=="rgb:kbd_backlight|rgb:kbd_backlight_[0-9]*|white:kbd_backlight|white:kbd_backlight_[0-9]*", RUN+="/usr/bin/chgrp $gid /sys%p/brightness", RUN+="/usr/bin/chmod g+w /sys%p/brightness"
+ACTION!="remove", SUBSYSTEM=="leds", DEVPATH=="/devices/platform/tuxedo_keyboard*/leds/*", KERNEL=="rgb:kbd_backlight|rgb:kbd_backlight_[0-9]*", TEST=="multi_intensity", RUN+="/usr/bin/chgrp $gid /sys%p/multi_intensity", RUN+="/usr/bin/chmod g+w /sys%p/multi_intensity"
+RULES
+        udevadm verify --no-summary "$temporary"
+        install -m 0644 "$temporary" "$rule"
+        rm -- "$temporary"
+        trap - RETURN
+    fi
+    udevadm control --reload
+    for led in "${leds[@]}"; do
+        for attr in brightness multi_intensity; do
+            [[ -f $led/$attr ]] || continue
+            chgrp "$gid" -- "$led/$attr"
+            chmod g+w -- "$led/$attr"
+        done
+    done
+}
+
+case ${1:-} in
+    configure)
+        ensure_driver
+        if active_user; then
+            configure_access
+            runuser -u "$user" -- /usr/bin/python3 -I /usr/share/clevo-light/migrate-legacy.py || true
+        fi
+        ;;
+    grant)
+        # pkexec supplies the actual requesting UID. Never give access to a caller-supplied UID.
+        active_user && [[ ${PKEXEC_UID:-} == "$uid" ]] || exit 1
+        find_leds
+        [[ ${#leds[@]} -gt 0 ]] || exit 1
+        configure_access
+        ;;
+    remove)
+        remove_access
+        remove_managed_driver
+        rmdir "$state" 2>/dev/null || true
+        ;;
+    *) exit 2 ;;
+esac

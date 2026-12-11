@@ -1,6 +1,6 @@
 # Clevo Light
 
-**Настройка RGB-подсветки встроенной клавиатуры LYAMBDA LLT173M под Ubuntu.** Приложение позволяет выбрать цвет или эффект, настроить яркость и сохранить профиль. При следующем входе в Ubuntu подсветка восстановится автоматически. У анимаций есть фоновая служба без окна и значка в трее.
+**Настройка RGB-подсветки встроенных клавиатур совместимых ноутбуков Clevo WMI под Ubuntu.** Приложение позволяет выбрать цвет или эффект, настроить яркость и сохранить профиль. При следующем входе в Ubuntu подсветка восстановится автоматически. У анимаций есть фоновая служба без окна и значка в трее.
 
 [Скачать релиз](https://github.com/ChuTTy32/clevo-light/releases/latest) · [Установка](#установка) · [English summary](#english-summary)
 
@@ -23,28 +23,28 @@
 | Подсветка | Одна RGB-зона. Все клавиши меняют цвет одновременно. Волны по отдельным клавишам требуют другой аппаратной конфигурации. |
 | Драйвер | DKMS-модули на базе исходников TUXEDO Computers. Сборка и загрузка проверены с выключенным Secure Boot. При включённом Secure Boot системе нужна доверенная подпись модулей. |
 
-Установщик драйвера проверяет модель ноутбука и наличие Clevo WMI. Другие модели в рамках этого релиза не проверялись. Панели нужны GTK 4.16 или новее, Libadwaita, Python 3, PyGObject, Pycairo и пользовательская сессия systemd.
+Пакет проверяет наличие интерфейса Clevo WMI и ищет поддерживаемое устройство подсветки. Другие модели и бренды могут работать с тем же интерфейсом; пока на реальном железе проверен LLT173M. Панели нужны GTK 4.16 или новее, Libadwaita, Python 3, PyGObject, Pycairo и пользовательская сессия systemd.
 
 ## Установка
 
-1. Скачай архив `clevo-light-v1.0.0.tar.gz` со [страницы релизов](https://github.com/ChuTTy32/clevo-light/releases/latest), распакуй и открой терминал в распакованной папке.
-2. Установи зависимости и приложение обычным пользователем.
+1. Скачай `clevo-light_1.0.1_amd64.deb` со [страницы релизов](https://github.com/ChuTTy32/clevo-light/releases/latest).
+2. Открой файл в **Центре приложений Ubuntu** и нажми **«Установить»**. Если файл открылся в архиваторе, выбери **«Открыть с помощью» → «Центр приложений»**. Для установки потребуются права администратора.
+3. Открой **Clevo Light** в меню Ubuntu. Выбери эффект и нажми **«Применить»**. Если отображается **«Разрешить доступ»**, нажми её и подтверди запрос.
 
-   ```bash
-   sudo apt install python3-gi python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1
-   ./install-user.py
-   ```
+В пакет входят приложение, автозапуск и исходники DKMS-драйвера. При установке DKMS собирает модули для текущего ядра; если совместимый драйвер уже работает, пакет использует его. Для сборки нужны заголовки именно запущенного ядра. При включённом Secure Boot система может запросить доверие к ключу DKMS при следующей загрузке. Доступ к устройству получает локальный пользователь, выполняющий установку в графической сессии, если у его учётной записи есть собственная группа.
 
-3. Если драйвер Clevo Light ещё не установлен, запусти его установку из той же папки.
+Для обновления установи новый `.deb`. Удаление выполняется через Центр приложений и удаляет драйвер, если его зарегистрировал пакет. Профили, пресеты и настройки интерфейса хранятся отдельно в `${XDG_CONFIG_HOME:-~/.config}/clevo-light/`.
 
-   ```bash
-   sudo apt install dkms build-essential "linux-headers-$(uname -r)"
-   sudo bash ./setup-keyboard.sh
-   ```
+### Установка из исходников
 
-4. Открой **Clevo Light** в меню Ubuntu. Выбери эффект и нажми **«Применить»**.
+```bash
+sudo apt install python3-gi python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1
+./install-user.py
+sudo apt install dkms build-essential "linux-headers-$(uname -r)"
+sudo bash ./setup-keyboard.sh
+```
 
-Для обновления приложения распакуй новый релиз и снова запусти `./install-user.py`. Профили, пресеты и настройки интерфейса хранятся отдельно в `${XDG_CONFIG_HOME:-~/.config}/clevo-light/`. Чтобы убрать драйвер, установленный скриптом Clevo Light, выполни `sudo bash ./setup-keyboard.sh rollback`.
+Для отката драйвера при ручной установке используй `sudo bash ./setup-keyboard.sh rollback`. Пакет можно пересобрать командой `./packaging/build-deb 1.0.1 ./dist`.
 
 ## Код и проверка
 
@@ -60,6 +60,6 @@
 
 ## English summary
 
-Clevo Light brings keyboard RGB control to the **LYAMBDA LLT173M** on **Ubuntu 26.04**. It supports 13 modes, adjustable brightness and cycle duration, custom presets, three themes, and seven interface languages including English. The laptop has one RGB zone, so all keys change color together. The applied profile is restored at sign-in.
+Clevo Light controls RGB keyboard backlights on compatible **Clevo WMI laptops** running **Ubuntu 26.04**. The **LYAMBDA LLT173M** is the model tested on real hardware. It supports 13 modes, adjustable brightness and cycle duration, custom presets, three themes, and seven interface languages including English. The tested laptop has one RGB zone, so all its keys change color together. The applied profile is restored at sign-in.
 
-[Download the release](https://github.com/ChuTTy32/clevo-light/releases/latest). Extract the archive, run `./install-user.py` as your regular user after installing the dependencies listed above, then run `sudo bash ./setup-keyboard.sh` if the Clevo Light DKMS driver is not installed yet. Open **Clevo Light** from the app menu.
+[Download the .deb](https://github.com/ChuTTy32/clevo-light/releases/latest) and open it with Ubuntu App Center. The package includes the application and DKMS driver. After installation, open **Clevo Light** from the app menu.

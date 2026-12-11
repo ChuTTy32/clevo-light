@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Clevo Light
+Exec=/usr/bin/clevo-light --restore
+TryExec=/usr/bin/clevo-light
+Terminal=false
+NoDisplay=true

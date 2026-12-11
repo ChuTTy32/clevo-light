@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="io.github.local.ClevoLight.grant-backlight">
+    <description>Allow Clevo Light to control the built-in keyboard backlight</description>
+    <description xml:lang="ru">Разрешить Clevo Light управлять подсветкой встроенной клавиатуры</description>
+    <message>Administrator authentication is required to enable keyboard backlight access.</message>
+    <message xml:lang="ru">Для доступа к подсветке нужны права администратора.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/clevo-light/grant-backlight</annotate>
+  </action>
+</policyconfig>

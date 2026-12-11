@@ -9,13 +9,14 @@ name=clevo-light-wmi
 version=1.0
 source_dir=/usr/src/$name-$version
 rule=/etc/udev/rules.d/99-clevo-light-keyboard.rules
-[[ $(cat /sys/class/dmi/id/sys_vendor) == 'LYAMBDA LLC' &&
-   $(cat /sys/class/dmi/id/product_sku) == LLT173M ]] || fail 'Эта настройка предназначена для LYAMBDA LLT173M.'
+[[ ! -x /usr/libexec/clevo-light/configure-driver ]] ||
+    fail 'Установка и удаление драйвера управляются установленным пакетом Clevo Light.'
 
 if [[ ${1:-} == rollback ]]; then
-    if [[ -f $rule ]] && head -n1 "$rule" | grep -Fxq '# Managed by Clevo Light'; then
-        rm -- "$rule"
+    if [[ ! -f $rule ]] || ! head -n1 "$rule" | grep -Fxq '# Managed by Clevo Light'; then
+        fail 'Правило ручной установки Clevo Light не найдено.'
     fi
+    rm -- "$rule"
     udevadm control --reload
     modprobe -r clevo_wmi tuxedo_keyboard tuxedo_compatibility_check 2>/dev/null || true
     if [[ -d /var/lib/dkms/$name/$version ]]; then dkms remove "$name/$version" --all; fi

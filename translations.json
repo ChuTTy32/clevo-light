@@ -598,5 +598,21 @@
     "de": "Einstellungen für die Tastaturbeleuchtung",
     "pt": "Controles de iluminação do teclado",
     "zh": "键盘背光控制"
+  },
+  "Разрешить доступ": {
+    "en": "Enable access",
+    "es": "Permitir acceso",
+    "fr": "Autoriser l’accès",
+    "de": "Zugriff erlauben",
+    "pt": "Permitir acesso",
+    "zh": "允许访问"
+  },
+  "Доступ к подсветке не выдан.": {
+    "en": "Backlight access was not granted.",
+    "es": "No se concedió acceso a la iluminación.",
+    "fr": "L’accès au rétroéclairage n’a pas été accordé.",
+    "de": "Zugriff auf die Beleuchtung wurde nicht gewährt.",
+    "pt": "O acesso à iluminação não foi concedido.",
+    "zh": "未获得背光访问权限。"
   }
 }

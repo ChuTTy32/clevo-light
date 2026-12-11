@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.local.ClevoLight</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Clevo Light</name>
+  <developer id="io.github.chutty32">
+    <name>ChuTTy32</name>
+  </developer>
+  <summary>Control RGB keyboard backlights on compatible Clevo WMI laptops</summary>
+  <summary xml:lang="ru">Управление подсветкой клавиатуры совместимых ноутбуков Clevo WMI</summary>
+  <description>
+    <p>Choose and save keyboard lighting effects, colors and brightness. The applied profile returns at sign-in.</p>
+    <p>The package includes the Clevo WMI DKMS driver and was tested on a single-zone LYAMBDA LLT173M running Ubuntu 26.04.</p>
+  </description>
+  <launchable type="desktop-id">io.github.local.ClevoLight.desktop</launchable>
+  <url type="homepage">https://github.com/ChuTTy32/clevo-light</url>
+  <url type="bugtracker">https://github.com/ChuTTy32/clevo-light/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

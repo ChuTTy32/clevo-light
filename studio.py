@@ -1,3 +1,4 @@
+import os
 import subprocess
 import threading
 import time
@@ -29,6 +30,8 @@ from light_engine import (
     presets,
     store,
 )
+
+PERMISSION_HELPER = Path("/usr/libexec/clevo-light/grant-backlight")
 
 THEMES = {"graphite": "Графит", "ocean": "Океан", "paper": "Светлая"}
 
@@ -349,7 +352,7 @@ class Studio(Adw.ApplicationWindow):
         )
         self.apply.set_name("clevo-apply")
         self.apply.add_css_class("suggested-action")
-        self.apply.connect("clicked", self.save)
+        self.apply.connect("clicked", self.apply_or_grant)
         footer.append(self.apply)
         view.add_bottom_bar(footer)
         self.connect("map", self.preview_mapped)
@@ -607,10 +610,12 @@ class Studio(Adw.ApplicationWindow):
         )
         if not self.leds:
             self.feedback.set_label(self.tr("Драйвер подсветки недоступен"))
+        needs_access = self.needs_access()
+        self.apply.set_label(self.tr("Разрешить доступ") if needs_access else self.tr("Применить"))
         self.apply.set_sensitive(
             bool(self.leds)
             and not self.applying
-            and (self.profile != self.saved or not CONFIG.exists())
+            and (needs_access or self.profile != self.saved or not CONFIG.exists())
         )
         if self.get_settings().get_property("gtk-enable-animations"):
             self.fade_from = self.last_frame
@@ -685,6 +690,46 @@ class Studio(Adw.ApplicationWindow):
         if self.timer is not None:
             self.keyboard.remove_tick_callback(self.timer)
             self.timer = None
+
+    def needs_access(self):
+        return PERMISSION_HELPER.is_file() and any(
+            path.exists() and not os.access(path, os.W_OK)
+            for led in self.leds
+            for path in (led / "brightness", led / "multi_intensity")
+        )
+
+    def apply_or_grant(self, *_):
+        if self.applying:
+            return
+        if not self.needs_access():
+            self.save()
+            return
+        app = self.get_application()
+        app.hold()
+        self.applying = True
+        self.apply.set_sensitive(False)
+        self.language_menu.set_sensitive(False)
+
+        def finished(authorized):
+            self.applying = False
+            if self.get_application():
+                self.language_menu.set_sensitive(True)
+                self.reflect()
+                if not authorized or self.needs_access():
+                    self.feedback.set_label(self.tr("Доступ к подсветке не выдан."))
+            app.release()
+            return GLib.SOURCE_REMOVE
+
+        def request_access():
+            try:
+                result = subprocess.run(
+                    ["pkexec", str(PERMISSION_HELPER)], check=False, timeout=120
+                )
+                GLib.idle_add(finished, result.returncode == 0)
+            except (OSError, subprocess.SubprocessError):
+                GLib.idle_add(finished, False)
+
+        threading.Thread(target=request_access).start()
 
     def save(self, *_):
         if self.applying:

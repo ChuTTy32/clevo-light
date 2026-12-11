@@ -1,0 +1,10 @@
+[Unit]
+Description=Clevo Light keyboard animation
+PartOf=graphical-session.target
+
+[Service]
+Type=notify
+TimeoutStartSec=10
+ExecStart=/usr/bin/clevo-light --animate
+Restart=on-failure
+RestartSec=3

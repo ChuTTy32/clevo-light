@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+
+version=${1:-1.0.1}
+out=${2:-.}
+dpkg --validate-version "$version"
+mkdir -p "$out"
+out=$(realpath "$out")
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+staging=$(mktemp -d)
+trap 'rm -rf -- "$staging"' EXIT
+pkg=$staging/package
+
+cd "$root"
+install -d "$pkg"/{DEBIAN,etc/xdg/autostart,usr/bin,usr/lib/systemd/user,usr/libexec/clevo-light,usr/share/{applications,clevo-light/driver/tuxedo_compatibility_check,doc/clevo-light,metainfo,polkit-1/actions}}
+install -m 0644 clevo-light.py i18n.py translations.json light_art.py light_engine.py studio.py studio.css packaging/migrate-legacy.py "$pkg/usr/share/clevo-light/"
+for dir in driver driver/tuxedo_compatibility_check; do
+    find "$dir" -maxdepth 1 -type f \( -name '*.c' -o -name '*.h' -o -name Kbuild \) ! -name '*.mod.c'         -exec install -m 0644 -t "$pkg/usr/share/clevo-light/$dir" -- {} +
+done
+install -m 0644 driver/{dkms.conf,COPYING,LICENSE,UPSTREAM.txt} "$pkg/usr/share/clevo-light/driver/"
+install -m 0644 packaging/copyright "$pkg/usr/share/doc/clevo-light/copyright"
+install -m 0644 driver/COPYING "$pkg/usr/share/doc/clevo-light/COPYING.driver"
+install -m 0644 README.md "$pkg/usr/share/doc/clevo-light/"
+install -m 0755 packaging/clevo-light "$pkg/usr/bin/"
+install -m 0755 packaging/{configure-driver,grant-backlight} "$pkg/usr/libexec/clevo-light/"
+install -m 0755 packaging/{postinst,prerm} "$pkg/DEBIAN/"
+install -m 0644 packaging/clevo-light-effect.service "$pkg/usr/lib/systemd/user/"
+install -m 0644 packaging/restore.desktop "$pkg/etc/xdg/autostart/io.github.local.ClevoLight.desktop"
+install -m 0644 packaging/io.github.local.ClevoLight.policy "$pkg/usr/share/polkit-1/actions/"
+install -m 0644 packaging/io.github.local.ClevoLight.metainfo.xml "$pkg/usr/share/metainfo/"
+PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$pkg/usr/share/applications/io.github.local.ClevoLight.desktop" <<'PY'
+import sys
+from pathlib import Path
+from i18n import LANGUAGES, translate
+
+comments = "".join(
+    f"Comment[{code}]={translate(code, 'Панель подсветки клавиатуры')}\n" for code in LANGUAGES
+)
+Path(sys.argv[1]).write_text(
+    "[Desktop Entry]\nType=Application\nName=Clevo Light\n"
+    f"Comment=Keyboard backlight controls\n{comments}"
+    "Icon=input-keyboard\nExec=/usr/bin/clevo-light\nTryExec=/usr/bin/clevo-light\n"
+    "Terminal=false\nCategories=Settings;HardwareSettings;\n"
+)
+PY
+size=$(du -sk "$pkg" | cut -f1)
+cat > "$pkg/DEBIAN/control" <<CONTROL
+Package: clevo-light
+Version: $version
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: ChuTTy32 <100552735+ChuTTy32@users.noreply.github.com>
+Installed-Size: $size
+Depends: python3, python3-gi, python3-cairo, gir1.2-gtk-4.0 (>= 4.16), gir1.2-adw-1, dkms, build-essential, linux-headers-generic-hwe-26.04 | linux-headers-generic, systemd, udev, kmod, pkexec
+Homepage: https://github.com/ChuTTy32/clevo-light
+Description: Keyboard backlight controls for compatible Clevo WMI laptops
+ Includes Clevo Light and its DKMS driver. Provides lighting effects,
+ presets, live preview and profile restoration at sign-in.
+CONTROL
+printf '%s\n' /etc/xdg/autostart/io.github.local.ClevoLight.desktop > "$pkg/DEBIAN/conffiles"
+dpkg-deb --root-owner-group -Zxz --build "$pkg" "$out/clevo-light_${version}_amd64.deb"
