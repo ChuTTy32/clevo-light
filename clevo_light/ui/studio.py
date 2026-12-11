@@ -12,24 +12,19 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
-from i18n import LANGUAGES, translate
-from light_art import Keyboard, effect_icon
-from light_engine import (
-    CONFIG,
+from ..effects import (
     FADE_SECONDS,
     FRAME_INTERVAL,
     IDLE_SECONDS,
     MODES,
     PALETTES,
-    commit,
     crossfade,
-    devices,
-    edit_preset,
     frame,
-    load,
-    presets,
-    store,
 )
+from ..engine import commit, devices
+from ..i18n import LANGUAGES, translate
+from ..profiles import CONFIG, edit_preset, load, presets, store
+from .art import Keyboard, effect_icon
 
 PERMISSION_HELPER = Path("/usr/libexec/clevo-light/grant-backlight")
 

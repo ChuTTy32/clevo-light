@@ -4,7 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from i18n import LANGUAGES, translate
+from clevo_light.i18n import LANGUAGES, translate
 
 home = Path.home()
 data = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share"))
@@ -15,16 +15,14 @@ autostart = config / "autostart/io.github.local.ClevoLight.desktop"
 for directory in (app_dir, menu.parent, autostart.parent):
     directory.mkdir(parents=True, exist_ok=True)
 target = app_dir / "clevo-light.py"
-for name in (
-    "clevo-light.py",
-    "i18n.py",
-    "translations.json",
-    "light_art.py",
-    "light_engine.py",
-    "studio.py",
-    "studio.css",
-):
-    shutil.copyfile(Path(__file__).with_name(name), app_dir / name)
+source = Path(__file__).parent
+shutil.copytree(
+    source / "clevo_light",
+    app_dir / "clevo_light",
+    dirs_exist_ok=True,
+    ignore=shutil.ignore_patterns("__pycache__"),
+)
+shutil.copyfile(source / "clevo-light.py", target)
 escape = str(target)
 for char in '\\"$`':
     escape = escape.replace(char, "\\" + char) if char != "\\" else escape.replace(char, "\\\\")

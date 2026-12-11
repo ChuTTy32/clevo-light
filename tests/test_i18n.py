@@ -3,8 +3,8 @@ import string
 import unittest
 from pathlib import Path
 
-from i18n import LANGUAGES, catalog, translate
-from light_engine import MODES, PALETTES
+from clevo_light.effects import MODES, PALETTES
+from clevo_light.i18n import LANGUAGES, catalog, translate
 
 
 class TranslationTest(unittest.TestCase):
@@ -22,7 +22,7 @@ class TranslationTest(unittest.TestCase):
                     )
 
     def test_interface_messages_have_catalog_entries(self):
-        studio = Path(__file__).resolve().parents[1] / "studio.py"
+        studio = Path(__file__).resolve().parents[1] / "clevo_light" / "ui" / "studio.py"
         direct_messages = {
             node.args[0].value
             for node in ast.walk(ast.parse(studio.read_text()))

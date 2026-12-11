@@ -13,30 +13,34 @@ pkg=$staging/package
 
 cd "$root"
 install -d "$pkg"/{DEBIAN,etc/xdg/autostart,usr/bin,usr/lib/systemd/user,usr/libexec/clevo-light,usr/share/{applications,clevo-light/driver/tuxedo_compatibility_check,doc/clevo-light,metainfo,polkit-1/actions}}
-install -m 0644 clevo-light.py i18n.py translations.json light_art.py light_engine.py studio.py studio.css packaging/migrate-legacy.py "$pkg/usr/share/clevo-light/"
+debian=packaging/debian
+install -m 0644 clevo-light.py "$debian/hooks/migrate-legacy.py" "$pkg/usr/share/clevo-light/"
+while IFS= read -r -d '' source; do
+    install -Dm 0644 "$source" "$pkg/usr/share/clevo-light/$source"
+done < <(find clevo_light -type f \( -name '*.py' -o -name '*.json' -o -name '*.css' \) -print0)
 for dir in driver driver/tuxedo_compatibility_check; do
     find "$dir" -maxdepth 1 -type f \( -name '*.c' -o -name '*.h' -o -name Kbuild \) ! -name '*.mod.c'         -exec install -m 0644 -t "$pkg/usr/share/clevo-light/$dir" -- {} +
 done
 install -m 0644 driver/{dkms.conf,COPYING,LICENSE,UPSTREAM.txt} "$pkg/usr/share/clevo-light/driver/"
 {
-    cat packaging/copyright
+    cat "$debian/copyright"
     printf '\n'
     cat LICENSE
 } > "$pkg/usr/share/doc/clevo-light/copyright"
 chmod 0644 "$pkg/usr/share/doc/clevo-light/copyright"
 install -m 0644 driver/COPYING "$pkg/usr/share/doc/clevo-light/COPYING.driver"
 install -m 0644 README.md "$pkg/usr/share/doc/clevo-light/"
-install -m 0755 packaging/clevo-light "$pkg/usr/bin/"
-install -m 0755 packaging/{configure-driver,grant-backlight} "$pkg/usr/libexec/clevo-light/"
-install -m 0755 packaging/{postinst,prerm} "$pkg/DEBIAN/"
-install -m 0644 packaging/clevo-light-effect.service "$pkg/usr/lib/systemd/user/"
-install -m 0644 packaging/restore.desktop "$pkg/etc/xdg/autostart/io.github.local.ClevoLight.desktop"
-install -m 0644 packaging/io.github.local.ClevoLight.policy "$pkg/usr/share/polkit-1/actions/"
-install -m 0644 packaging/io.github.local.ClevoLight.metainfo.xml "$pkg/usr/share/metainfo/"
+install -m 0755 "$debian/bin/clevo-light" "$pkg/usr/bin/"
+install -m 0755 "$debian"/bin/{configure-driver,grant-backlight} "$pkg/usr/libexec/clevo-light/"
+install -m 0755 "$debian"/hooks/{postinst,prerm} "$pkg/DEBIAN/"
+install -m 0644 "$debian/desktop/clevo-light-effect.service" "$pkg/usr/lib/systemd/user/"
+install -m 0644 "$debian/desktop/restore.desktop" "$pkg/etc/xdg/autostart/io.github.local.ClevoLight.desktop"
+install -m 0644 "$debian/desktop/io.github.local.ClevoLight.policy" "$pkg/usr/share/polkit-1/actions/"
+install -m 0644 "$debian/desktop/io.github.local.ClevoLight.metainfo.xml" "$pkg/usr/share/metainfo/"
 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$pkg/usr/share/applications/io.github.local.ClevoLight.desktop" <<'PY'
 import sys
 from pathlib import Path
-from i18n import LANGUAGES, translate
+from clevo_light.i18n import LANGUAGES, translate
 
 comments = "".join(
     f"Comment[{code}]={translate(code, 'Панель подсветки клавиатуры')}\n" for code in LANGUAGES

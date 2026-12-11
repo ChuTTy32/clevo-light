@@ -60,7 +60,7 @@ The standalone installer’s driver can be removed with `sudo bash ./setup-keybo
 
 - [Report a bug, share a hardware result, or suggest an improvement](https://github.com/ChuTTy32/clevo-light/issues/new/choose).
 - [Browse good first issues](https://github.com/ChuTTy32/clevo-light/labels/good%20first%20issue).
-- [Read the contribution guide](CONTRIBUTING.md) and [see the roadmap](ROADMAP.md).
+- [Read the contribution guide](CONTRIBUTING.md), [find the relevant code or debugging commands](CONTRIBUTING.md#find-your-way-around), or [see the roadmap](ROADMAP.md).
 
 ## License
 
