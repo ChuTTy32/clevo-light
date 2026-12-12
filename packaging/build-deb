@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-version=${1:-1.0.2}
+version=${1:-1.0.3}
 out=${2:-.}
 dpkg --validate-version "$version"
 mkdir -p "$out"
@@ -12,7 +12,7 @@ trap 'rm -rf -- "$staging"' EXIT
 pkg=$staging/package
 
 cd "$root"
-install -d "$pkg"/{DEBIAN,etc/xdg/autostart,usr/bin,usr/lib/systemd/user,usr/libexec/clevo-light,usr/share/{applications,clevo-light/driver/tuxedo_compatibility_check,doc/clevo-light,metainfo,polkit-1/actions}}
+install -d "$pkg"/{DEBIAN,etc/xdg/autostart,usr/bin,usr/lib/systemd/user,usr/libexec/clevo-light,usr/share/{applications,clevo-light/driver/tuxedo_compatibility_check,doc/clevo-light,metainfo,icons/hicolor/128x128/apps,polkit-1/actions}}
 debian=packaging/debian
 install -m 0644 clevo-light.py "$debian/hooks/migrate-legacy.py" "$pkg/usr/share/clevo-light/"
 while IFS= read -r -d '' source; do
@@ -37,6 +37,7 @@ install -m 0644 "$debian/desktop/clevo-light-effect.service" "$pkg/usr/lib/syste
 install -m 0644 "$debian/desktop/restore.desktop" "$pkg/etc/xdg/autostart/io.github.local.ClevoLight.desktop"
 install -m 0644 "$debian/desktop/io.github.local.ClevoLight.policy" "$pkg/usr/share/polkit-1/actions/"
 install -m 0644 "$debian/desktop/io.github.local.ClevoLight.metainfo.xml" "$pkg/usr/share/metainfo/"
+install -m 0644 "$debian/desktop/icons/io.github.local.ClevoLight.png" "$pkg/usr/share/icons/hicolor/128x128/apps/"
 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$pkg/usr/share/applications/io.github.local.ClevoLight.desktop" <<'PY'
 import sys
 from pathlib import Path
@@ -48,7 +49,7 @@ comments = "".join(
 Path(sys.argv[1]).write_text(
     "[Desktop Entry]\nType=Application\nName=Clevo Light\n"
     f"Comment=Keyboard backlight controls\n{comments}"
-    "Icon=input-keyboard\nExec=/usr/bin/clevo-light\nTryExec=/usr/bin/clevo-light\n"
+    "Icon=io.github.local.ClevoLight\nExec=/usr/bin/clevo-light\nTryExec=/usr/bin/clevo-light\n"
     "Terminal=false\nCategories=Settings;HardwareSettings;\n"
 )
 PY
@@ -63,9 +64,15 @@ Maintainer: ChuTTy32 <100552735+ChuTTy32@users.noreply.github.com>
 Installed-Size: $size
 Depends: python3, python3-gi, python3-cairo, gir1.2-gtk-4.0 (>= 4.16), gir1.2-adw-1, dkms, build-essential, linux-headers-generic-hwe-26.04 | linux-headers-generic, systemd, udev, kmod, pkexec
 Homepage: https://github.com/ChuTTy32/clevo-light
-Description: Keyboard backlight controls for compatible Clevo WMI laptops
- Includes Clevo Light and its DKMS driver. Provides lighting effects,
- presets, live preview and profile restoration at sign-in.
+Description: Clevo Light — RGB keyboard backlight controls
+ Control the built-in RGB keyboard backlight on compatible Clevo WMI laptops.
+ Choose from 13 effects, preview colors and brightness, and save presets.
+ The selected lighting is restored when you sign in.
+ .
+ Developed by ChuTTy32. The desktop application is MIT-licensed. The bundled
+ TUXEDO-derived DKMS driver has its own GPL license.
+ .
+ Tested on a single-zone LYAMBDA LLT173M running Ubuntu 26.04 (amd64).
 CONTROL
 printf '%s\n' /etc/xdg/autostart/io.github.local.ClevoLight.desktop > "$pkg/DEBIAN/conffiles"
 dpkg-deb --root-owner-group -Zxz --build "$pkg" "$out/clevo-light_${version}_amd64.deb"

@@ -2,6 +2,7 @@
 <component type="desktop-application">
   <id>io.github.local.ClevoLight</id>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
   <name>Clevo Light</name>
   <developer id="io.github.chutty32">
     <name>ChuTTy32</name>
@@ -12,8 +13,20 @@
     <p>Choose and save keyboard lighting effects, colors and brightness. The applied profile returns at sign-in.</p>
     <p>The package includes the Clevo WMI DKMS driver and was tested on a single-zone LYAMBDA LLT173M running Ubuntu 26.04.</p>
   </description>
+  <icon type="stock">io.github.local.ClevoLight</icon>
   <launchable type="desktop-id">io.github.local.ClevoLight.desktop</launchable>
+  <categories>
+    <category>Settings</category>
+    <category>HardwareSettings</category>
+  </categories>
   <url type="homepage">https://github.com/ChuTTy32/clevo-light</url>
   <url type="bugtracker">https://github.com/ChuTTy32/clevo-light/issues</url>
+  <releases>
+    <release version="1.0.3" date="2026-12-12">
+      <description>
+        <p>Improves the description of the Debian package and adds the Clevo Light launcher icon.</p>
+      </description>
+    </release>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>

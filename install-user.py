@@ -16,6 +16,12 @@ for directory in (app_dir, menu.parent, autostart.parent):
     directory.mkdir(parents=True, exist_ok=True)
 target = app_dir / "clevo-light.py"
 source = Path(__file__).parent
+icon_dir = data / "icons/hicolor/128x128/apps"
+icon_dir.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(
+    source / "packaging/debian/desktop/icons" / f"{menu.stem}.png",
+    icon_dir / f"{menu.stem}.png",
+)
 shutil.copytree(
     source / "clevo_light",
     app_dir / "clevo_light",
@@ -33,7 +39,7 @@ comments = "".join(
 )
 menu.write_text(
     "[Desktop Entry]\nType=Application\nName=Clevo Light\n"
-    f"Comment=Keyboard backlight controls\n{comments}Icon=input-keyboard\n"
+    f"Comment=Keyboard backlight controls\n{comments}Icon={menu.stem}\n"
     f"Exec={exec_line}\nTerminal=false\nCategories=Settings;HardwareSettings;\n"
 )
 autostart.write_text(

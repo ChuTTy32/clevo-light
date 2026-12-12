@@ -31,6 +31,8 @@ The installer checks for a compatible Clevo WMI interface or an existing support
 2. Open it in **Ubuntu App Center**, select **Install**, and confirm the administrator prompt. If the file opens in an archive manager, use **Open With → App Center**.
 3. Launch **Clevo Light**, choose an effect, and select **Apply**. If the app shows **Enable access**, approve the desktop permission prompt.
 
+Ubuntu App Center shows its third-party package warning for downloaded DEBs. The package description identifies the developer, application license, and bundled driver.
+
 The package includes the application, sign-in integration, and the DKMS driver sources. DKMS needs headers for the running kernel. Clevo Light reuses an existing compatible driver when available. With Secure Boot enabled, you may need to enroll the DKMS signing key at reboot.
 
 Install a newer `.deb` to update. App Center can remove the package and the driver it registered. User profiles, presets, themes, and language settings are stored under `${XDG_CONFIG_HOME:-$HOME/.config}/clevo-light/`.
